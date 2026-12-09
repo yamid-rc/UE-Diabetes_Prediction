@@ -1,0 +1,39 @@
+# --- Datos (descargables desde Kaggle, no se versionan) ---
+data/raw/*
+!data/raw/.gitkeep
+
+data/processed/*
+!data/processed/.gitkeep
+
+*.zip
+*.csv.gz
+
+# --- Entornos virtuales y cachés ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Jupyter ---
+*.ipynb_checkpoints
+.jupyter/
+
+# --- Credenciales y configuración local ---
+.env
+.kaggle/
+kaggle.json
+
+# --- SO / editores ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# --- Outputs regenerables ---
+results/submission.csv
+*.log

@@ -1,0 +1,22 @@
+# Entorno: Python 3.11+
+# Instalación: pip install -r requirements.txt
+
+# Análisis y modelado
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+
+# Visualización
+matplotlib>=3.8
+seaborn>=0.13
+
+# Notebooks
+jupyterlab>=4.0
+ipykernel>=6.29
+
+# Descarga de datos
+kaggle>=1.6
+
+# Gradient boosting (opcional, comparativa de modelos)
+lightgbm>=4.1
+xgboost>=2.0
