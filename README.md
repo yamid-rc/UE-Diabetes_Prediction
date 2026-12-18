@@ -161,6 +161,53 @@ jupyter lab
 Dependencias previstas: `numpy`, `pandas`, `scikit-learn`, `matplotlib`, `seaborn`, `jupyter`,
 `kaggle` (descarga de datos) y, opcionalmente, `lightgbm` / `xgboost`.
 
+### 6.1. Ejecución del preprocesamiento en Google Colab
+## Uso del preprocesamiento en Google Colab
+
+### Acceso a los archivos
+
+[Carpeta compartida del proyecto en Google Drive]([https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx](https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx?usp=sharing))
+
+Los datos originales proceden del Diabetes Prediction Challenge de Kaggle.
+
+### Preparación del entorno
+
+Antes de ejecutar el notebook, coloca una copia de los siguientes archivos en tu Google Drive:
+
+| Archivo | Ubicación dentro de UE_ML_Trabajo_Grupal |
+|---|---|
+| train.csv | data/raw/train.csv |
+| test.csv | data/raw/test.csv |
+| requirements_preprocessing.txt | requirements_preprocessing.txt |
+
+El notebook utiliza esta ruta principal:
+
+/content/drive/MyDrive/UE_ML_Trabajo_Grupal/
+
+Si se utiliza otra ubicación, deben adaptarse las rutas de carga, instalación de dependencias, registro de versiones y guardado.
+
+### Ejecución
+
+1. Abrir notebooks/02_preprocessing.ipynb en Google Colab.
+2. Ejecutar la celda que monta Google Drive y autorizar el acceso.
+3. Ejecutar la instalación de requirements_preprocessing.txt.
+4. Ejecutar las demás celdas en orden, de arriba hacia abajo.
+5. Comprobar que la ejecución finaliza sin errores.
+
+### Archivos generados
+
+| Archivo | Finalidad |
+|---|---|
+| results/preprocessor.joblib | Preprocesador escalado, ajustado con el entrenamiento del hold-out. |
+| results/preprocessors_cv.joblib | Plantillas sin ajustar de logística y árboles para los pipelines de modelado. |
+
+Los identificadores del test se conservan en test_ids, respetando el orden de X_test.
+
+### Integración con modelado
+
+Para validación cruzada se deben utilizar X_train sin transformar y y_train, incorporando la plantilla correspondiente al Pipeline del modelo.
+
+Las matrices X_train_proc, X_val_proc y X_test_proc corresponden a la configuración escalada del hold-out.
 ---
 
 ## 7. Resultados
