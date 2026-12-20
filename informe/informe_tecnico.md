@@ -54,7 +54,7 @@ Se analizaron 105 pares de variables cuantitativas mediante los coeficientes de 
 
 ![Matriz de correlación de Pearson](../results/figures/eda/eda_pearson_correlation.png)
 
-*Figura EDA-1. Correlaciones lineales entre predictores cuantitativos. Fuente: elaboración propia.*
+*Figura EDA-1. Correlaciones lineales entre predictores cuantitativos*
 
 ### 2.4. Valores atípicos y principales hallazgos
 
