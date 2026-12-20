@@ -24,8 +24,9 @@
 
 ## 1. Introducción y contexto del problema
 
-> **[Pendiente de integrar — Responsable: Maria Fernanda Ibarra Morera | Extensión sugerida: ~0,75 páginas]**  
-> Contextualizar el *Diabetes Prediction Challenge* (Playground Series S5E12), formular el problema como clasificación binaria probabilística sobre `diagnosed_diabetes`, justificar **ROC-AUC** frente a la exactitud simple y resumir supuestos y riesgos iniciales (origen sintético del dataset, solapamiento clínico y alcance no diagnóstico). Sin bloques de código; referenciar `notebooks/01_eda.ipynb`.
+El presente caso de estudio tiene como objetivo el desarrollo y evaluación de diferentes modelos de Machine Learning para determinar cuál es la probabilidad de que un paciente sea diagnosticado con diabetes. El análisis utiliza los datos provistos por Kaggle (2025) como parte de su Diabetes Prediction Challenge.
+El dataset está construido a partir de datos sintéticos, con un total de 1 millón de registros, donde 700 000 corresponden a datos de entrenamiento y 300 000  a datos de prueba. Las variables predictoras corresponden a información clínica de pacientes, antecedentes de salud familiar, información socioeconómica y demográfica (edad, género, etnia), así como datos respecto al estilo de vida de las personas, como por ejemplo la cantidad de horas de sueño por día, nivel de actividad física por semana, tiempo en pantallas, entre otros. La variable objetivo es el diagnóstico de diabetes (falso o verdadero).
+La estructura del análisis se compone primeramente de la comprensión de los datos mediante la exploración con estadística descriptiva, análisis de distribuciones, identificación de valores atípicos, categorización de las variables y la identificación de cuál es el balance de las clases. Seguidamente se realiza el preprocesamiento, donde los datos se transforman y preparan para su utilización en los modelos de Machine Learning. Los modelos que se desarrollan son la regresión logística, Random Forest y XG Boost. Estos se consideran adecuados para el tipo de datos del estudio de diabetes, ya que forman parte de los algoritmos de aprendizaje supervisado de clasificación binaria. Se evalúan 3 modelos con el fin de comparar su capacidad predictiva, consumo de recursos computacionales, complejidad, riesgo de ajuste deficiente o sobreajuste, entre otros, para determinar cuál brinda mejores resultados para el caso propuesto.
 
 ---
 
@@ -83,6 +84,8 @@ Tras verificar la aplicación del preprocesador ajustado exclusivamente sobre `X
 
 Para contrastar distintas familias algorítmicas sobre las mismas particiones estratificadas, se evaluaron tres modelos supervisados: **Regresión Logística** (referencia lineal interpretable), **Random Forest** (*bagging* de árboles) y **XGBoost** (*gradient boosting*).
 
+•	Random Forest: es parte de la familia de los modelos de clasificación y regresión (CART). De acuerdo con Rigatti (2017), los modelos CART son directos, no paramétricos (no asume que los datos provienen de una distribución definida) y se pueden utilizar ya sea en clasificación (como por ejemplo determinar si alguien tiene cáncer según la edad u otras variables) o en regresión (determinar la probabilidad de que alguien tenga cáncer). Este modelo captura la complejidad de múltiples variables como lo son los datos clínicos, demográficos y de estilo de vida; y puede identificar cuáles variables contribuyen más al resultado de la variable objetivo.
+
 ### 4.1. Modelo 1: Regresión Logística (Yamid Restrepo Caballero)
 
 La Regresión Logística se adoptó como modelo base probabilístico e interpretable por dos razones: primero, optimiza directamente la pérdida logarítmica (*log-loss*) mediante la función sigmoide sobre una combinación lineal en escala *log-odds*, entregando probabilidades bien calibradas para competir en **ROC-AUC**; segundo, permite cuantificar el signo y la magnitud de cada variable para medir cuánto aportan después las relaciones no lineales de los árboles. Su desarrollo (`notebooks/03_logistic_regression.ipynb`) integra la plantilla `preprocessors_cv['logistica']` en un `Pipeline` ajustado dentro de cada partición: aplica `StandardScaler` a las 15 variables cuantitativas (indispensable para que la penalización L2 no castigue de forma desigual rangos dispares y para acelerar el optimizador `L-BFGS`) y `OneHotEncoder(drop='first')` para evitar colinealidad exacta con el intercepto, conformando 31 predictores.
@@ -93,8 +96,23 @@ Partiendo de un *baseline* (`C = 1,0`, `class_weight = None`) evaluado con valid
 
 ### 4.2. Modelo 2: Random Forest (Marian Jose Villalobos Quiros)
 
-> **[Pendiente de integrar — Responsable: Marian Jose Villalobos Quiros | Extensión sugerida: ~0,8 páginas]**  
-> Justificar Random Forest con `preprocessors_cv['arboles']`, resumir el *baseline* (`100` árboles, `max_depth=10`, ROC-AUC CV `69,73 %`) y las dos búsquedas con `RandomizedSearchCV`, explicando el descarte de `C10` por sobreajuste (`gap 13,51 pp`) a favor de **`C18`** (`max_depth=12`, `min_samples_leaf=20`, `max_features=0,5`, `class_weight=None`, ROC-AUC CV `70,34 %`, `gap 3,33 pp`) en `notebooks/04_random_forest.ipynb`.
+> **[Pendiente de integrar — Responsable: Marian Jose Villalobos Quiros | Extensión sugerida: ~0,8 páginas]**
+> 
+El dataset se divide en un 56% entrenamiento, un 30% para test y un 14% para hold-out (evaluación final independiente). El modelo de Random Forest se construye con una línea base o baseline de 100 árboles que corresponde al valor predeterminado de scikit-learn. Se limita la profundidad de los árboles a un máximo de 10 y se realiza validación cruzada de 3 folds sobre los datos de entrenamiento; esto con el fin de reducir la complejidad y controlar el consumo de recursos computacionales.
+El modelo Random Forest inicial presenta un ROC-AUC de entrenamiento del 71.59%, con una diferencia reducida con la media de validación (1.86%). Un recall del 90.31% en validación resalta la capacidad para identificar casos positivos de diabetes; no obstante, el ROC-AUC de validación del 69.73% evidencia que hay margen de mejora en la capacidad para discriminar entre resultados de diagnóstico (resultado de diabetes falso vs verdadero), lo que justifica la optimización de hiperparámetros. Para dicha optimización, se aplica RandomizedSearchCV para 10 configuraciones diferentes reduciendo el número máximo de árboles y limitando la profundidad, esto considerando el número de instancias de entrenamiento y los recursos computacionales disponibles. De acuerdo con Bergstra y Bengio (2012), cuando se compara RandomizedSearchCV frente a un método exhaustivo como GridSearchCV, la búsqueda aleatoria resulta ser más eficiente en la optimización de los hiperparámetros. En la siguiente figura se muestran los hiperparámetros y los valores candidatos utilizados:
+
+INSERTAR IMAGEN DE HIPERPAR. AQUI
+
+El espacio de búsqueda tiene entonces 2x3x3x3x3x2 = 324 combinaciones posibles.
+Los resultados obtenidos muestran que las desviaciones estándar son pequeñas, lo que significa que hay mayor consistencia en el rendimiento de las configuraciones entre folds o particiones de validación cruzada. Se infiere además que la configuración C10 es la que presenta el mayor ROC-AUC de validación con respecto al baseline (70.41% vs 69.73%). No obstante, al comparar los resultados de entrenamiento y validación, C10 muestra una baja en el rendimiento en validación y un mayor gap de generalización, lo cual podría ser señal de sobreajuste. Dicho resultado también evidencia que la búsqueda de hiperparámetros con RandomizedSearchCV tuvo un impacto reducido en el ROC-AUC. 
+Considerando las señales de sobreajuste para C10 y que la configuración C9 reduce considerablemente el gap de generalización sin sacrificar el ROC-AUC, se realiza una segunda optimización donde se reduce el espacio de búsqueda a 72 combinaciones, manteniendo el número de árboles en 100 y explorando los otros hiperparámetros que influencian la complejidad del modelo. Esto con el fin de identificar una configuración que mejore las señales de sobreajuste sin sacrificar el rendimiento. Los resultados de esta segunda optimización permitieron identificar que la configuración C18 obtuvo un ROC-AUC de validación del 70,34 % (apenas 0,07 puntos porcentuales menos que el mejor resultado de la primera búsqueda); sin embargo, logró reducir la brecha de generalización en un 75,35 % respecto a C10. Por tanto, se elige C18 como modelo definitivo.
+Posteriormente se procede a evaluar la configuración elegida (C18) con los datos de hold-out. Se mantuvo el umbral de clasificación predeterminado de 0,5 con el propósito de establecer condiciones homogéneas de evaluación entre los modelos. Los resultados aportan evidencia favorable de la capacidad de generalización de C18 y respaldan la regularización aplicada durante la segunda optimización de hiperparámetros. No obstante, el área bajo la curva del ROC-AUC de 70,42 % evidencia una capacidad discriminativa moderada pero superior a la de un clasificador aleatorio (50%). 
+La matriz de confusión evidencia que Random Forest C18 presenta una mayor capacidad para identificar casos positivos de diabetes que casos negativos, alcanzando una sensibilidad del 86,10 % frente a una especificidad del 35,49 %.
+
+INSERTAR MATRIZ AQUI
+
+Aunque el modelo consigue detectar una proporción elevada de los casos verdaderos positivos, presenta una tasa considerable de falsos positivos del 64,51 %. Estos resultados reflejan un desequilibrio en el rendimiento por clase y las limitaciones del modelo para distinguir correctamente a las personas sin diabetes. 
+A partir del análisis de feature importance, se deduce que el historial familiar de diabetes, el nivel de actividad física, la edad, el índice de masa corporal y los triglicéridos son las variables con mayor influencia. El análisis de estas variables muestra que los falsos positivos comparten un perfil similar con los verdaderos positivos, mientras que los falsos negativos se asemejan a los verdaderos negativos. Esto sugiere que el modelo tiene dificultades para distinguir clases diferentes que tienen características similares.
 
 ---
 
@@ -191,3 +209,16 @@ Finalmente, el análisis de errores (`results/metrics/logistic_regression/lr_err
 | **Yamid Restrepo Caballero** | Modelo 1: Regresión Logística | `notebooks/03_logistic_regression.ipynb`, `results/*/logistic_regression/` y secciones 4.1 y 5.1. |
 | **Marian Jose Villalobos Quiros** | Modelo 2: Random Forest | `notebooks/04_random_forest.ipynb`, `results/*/random_forest/` y secciones 4.2 y 5.2. |
 | **Javier Fernando Aguilar Gramajo** | Modelo 3: XGBoost y comparativa final | `notebooks/05_xgboost.ipynb`, `results/*/xgboost/` y secciones 4.3, 5.3 y 5.4. |
+
+## 8. Referencias
+
+Bergstra, J., & Bengio, Y. (2012). Random search for hyper-parameter optimization. Journal of Machine Learning Research, 13, 281–305. https://jmlr.org/papers/v13/bergstra12a.html
+
+Kaggle. (2025). Diabetes prediction challenge. https://www.kaggle.com/competitions/playground-series-s5e12
+
+MedCalc Software Ltd. (s. f.). Curvas ROC. https://www.medcalc.org/es/manual/roc-curves.php
+
+OpenAI. (2026). ChatGPT (GPT-6.2) [Modelo de lenguaje de gran tamaño]. https://chatgpt.com/
+
+Rigatti, S. J. (2017). Random forest. Journal of Insurance Medicine, 47(1), 31–39. https://doi.org/10.17849/insm-47-01-31-39.1
+
