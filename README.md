@@ -42,8 +42,7 @@ hiperparámetros, evaluación crítica y comunicación técnica.
 
 ### 2.1. Obtención de los datos
 
-Los ficheros **no se versionan** en el repositorio (peso y licencia). Deben descargarse y colocarse en
-`data/raw/`:
+En `data/raw/` se incluyen las copias comprimidas `train.zip` y `test.zip` (que `pandas.read_csv` puede leer directamente sin descomprimir), mientras que los CSV descomprimidos se excluyen en `.gitignore` por tamaño. Si se desea descargar los archivos originales desde Kaggle:
 
 ```bash
 # Requiere tener configuradas las credenciales de Kaggle (~/.kaggle/kaggle.json)
@@ -72,20 +71,32 @@ Alternativa: descarga manual desde la pestaña *Data* de la competición.
 ```text
 UE-Diabetes_Prediction/
 ├── data/
-│   ├── raw/            # CSV originales de Kaggle (no versionados)
-│   └── processed/      # Datos limpios/transformados generados por los notebooks
+│   ├── raw/            # Datasets comprimidos (train.zip, test.zip); CSV crudos ignorados
+│   └── processed/      # Plantillas y preprocesadores serializados (.joblib)
 ├── notebooks/
-│   ├── 01_eda.ipynb            # Análisis exploratorio y primeras hipótesis
-│   ├── 02_preprocessing.ipynb  # Limpieza, transformaciones y feature engineering
-│   ├── 03_modeling.ipynb       # Entrenamiento, comparativa y optimización
-│   └── 04_evaluation.ipynb     # Evaluación final, interpretación y submission
+│   ├── 01_eda.ipynb                  # Análisis exploratorio y primeras hipótesis
+│   ├── 02_preprocessing.ipynb        # Limpieza, transformaciones y pipelines sin fuga
+│   ├── 03_logistic_regression.ipynb  # Modelo 1: Regresión Logística, optimización y evaluación
+│   ├── 04_random_forest.ipynb        # Modelo 2: Random Forest, optimización y evaluación
+│   └── 05_xgboost.ipynb              # Modelo 3: XGBoost y comparativa final (en integración)
 ├── results/
-│   ├── figures/        # Figuras exportadas (.png) para el informe
-│   ├── metrics/        # Métricas y tablas de resultados (.csv/.json)
+│   ├── figures/        # Figuras exportadas (.png, 300 dpi) organizadas por etapa/algoritmo
+│   │   ├── eda/
+│   │   ├── logistic_regression/
+│   │   ├── random_forest/
+│   │   └── xgboost/
+│   ├── metrics/        # Tablas de resultados y métricas (.csv) por algoritmo
+│   │   ├── logistic_regression/
+│   │   ├── random_forest/
+│   │   └── xgboost/
 │   └── submission.csv  # Predicciones para Kaggle
+├── informe/
+│   ├── informe_tecnico.md                    # Documento maestro colaborativo del informe
+│   ├── generar_pdf.py                        # Exportador a formato académico HTML/PDF
+│   └── seccion_regresion_logistica_yamid.pdf # Avance compilado en PDF (Modelo 1)
 ├── README.md
 ├── requirements.txt
-└── .gitignore          # Excluye datos crudos, entornos y outputs regenerables
+└── .gitignore          # Excluye CSV descomprimidos, entornos y outputs regenerables
 ```
 
 **Convención de notebooks:** numerados en orden de ejecución, autocontenidos y ejecutables de arriba
@@ -99,13 +110,13 @@ Checklist alineado con el alcance técnico mínimo de la actividad (apartados a�
 
 | # | Fase | Notebook | Artefactos en `results/` | Estado |
 |---|---|---|---|---|
-| a | Comprensión del problema, supuestos y riesgos | — (README) | — | ✅ |
-| b | EDA: estadísticos, distribuciones, correlaciones, outliers | `01_eda.ipynb` | `figures/eda_*.png` | ⬜ |
-| c | Preprocesamiento: nulos, duplicados, escalado, codificación | `02_preprocessing.ipynb` | `metrics/preprocessing_log.md` | ⬜ |
-| d | Selección, justificación y entrenamiento de modelos | `03_modeling.ipynb` | `metrics/model_comparison.csv` | ⬜ |
-| e | Optimización: grid/random search + validación cruzada | `03_modeling.ipynb` | `metrics/best_params.json` | ⬜ |
-| f | Evaluación: métricas, errores, curvas y matrices | `04_evaluation.ipynb` | `figures/eval_*.png` | ⬜ |
-| g | Conclusiones, limitaciones y siguientes pasos | `04_evaluation.ipynb` | — | ⬜ |
+| a | Comprensión del problema, supuestos y riesgos | `README.md` / `01_eda.ipynb` | — | ✅ |
+| b | EDA: estadísticos, distribuciones, correlaciones, outliers | `01_eda.ipynb` | `figures/eda/eda_*.png` | ✅ |
+| c | Preprocesamiento: nulos, duplicados, escalado, codificación | `02_preprocessing.ipynb` | `data/processed/*.joblib` | ✅ |
+| d | Modelo 1: Regresión Logística (selección, `GridSearchCV` y evaluación) | `03_logistic_regression.ipynb` | `metrics/logistic_regression/`, `figures/logistic_regression/` | ✅ |
+| e | Modelo 2: Random Forest (selección, `RandomizedSearchCV` y evaluación) | `04_random_forest.ipynb` | `metrics/random_forest/`, `figures/random_forest/` | ✅ |
+| f | Modelo 3: XGBoost y comparativa global | `05_xgboost.ipynb` | `metrics/xgboost/`, `figures/xgboost/` | ⬜ |
+| g | Informe técnico final consolidado (8–12 páginas) | `informe/informe_tecnico.md` | `informe/*.pdf` | 🔄 |
 
 ### Supuestos y riesgos iniciales
 
@@ -142,7 +153,7 @@ explorar segmentos de pacientes o crear una feature adicional, comparando su imp
 ## 6. Protocolo experimental y reproducibilidad
 
 - **Semilla global fija:** `RANDOM_STATE = 42` en todos los notebooks y modelos.
-- **División:** *train/validation* estratificada (80/20) + validación cruzada estratificada de 5
+- **División:** *train/validation* estratificada (80/20) + validación cruzada estratificada de 3
   *folds* sobre el conjunto de entrenamiento; el *hold-out* se reserva para la evaluación final.
 - **Sin fuga de datos:** los pasos de preprocesamiento se ajustan **solo** con el conjunto de
   entrenamiento (dentro de un `Pipeline` / `ColumnTransformer`).
@@ -219,14 +230,16 @@ Las matrices X_train_proc, X_val_proc y X_test_proc corresponden a la configurac
 
 | Modelo | ROC-AUC CV (media ± std) | ROC-AUC hold-out | Tiempo de entrenamiento | Notas |
 |---|---|---|---|---|
-| Baseline (Regresión logística) | — | — | — | Pendiente |
-| — | — | — | — | Pendiente |
+| Regresión Logística (Baseline `C=1.0, None`) | `0.6943 ± 0.0004` | `0.6947` | `~6.2 s` (3 folds) | Sin sobreajuste (`gap 0.01 pp`) |
+| Regresión Logística (`C2`: `C=0.01, balanced`) | `0.6944 ± 0.0004` | `0.6948` | `32.5 s` (24 fits) | Modelo lineal interpretable (`PR-AUC 0.7895`) |
+| Random Forest (`C18`: `100` árb., `depth=12`) | `0.7034 ± 0.0004` | `0.7042` | `~139 s / fold` | Captura no linealidades (`gap 3.33 pp`) |
+| XGBoost | — | — | — | Pendiente de integración |
 
 ### 7.2. Hallazgos principales
 
-- **Variables más predictivas:** _pendiente del EDA y de la importancia de variables._
-- **Decisiones de preprocesamiento con mayor impacto:** _pendiente._
-- **Errores más frecuentes del modelo:** _pendiente del análisis de errores._
+- **Variables más predictivas:** `family_history_diabetes` (`OR = 4.79` en logística; `30.21 %` importancia en RF), `physical_activity_minutes_per_week` (`OR = 0.69`, principal factor protector; `24.88 %` en RF) y `age` (`OR = 1.37`; `16.60 %` en RF), seguidas de triglicéridos, IMC y perfil lipídico.
+- **Decisiones de preprocesamiento con mayor impacto:** separación de plantillas con `StandardScaler` para regresión logística y sin escalado para árboles dentro de `Pipeline` (cero *data leakage*), `OneHotEncoder(drop='first')` y regularización L2 frente a pares colineales (`cholesterol_total`–`ldl_cholesterol` y `bmi`–`waist_to_hip_ratio`).
+- **Errores más frecuentes del modelo:** falsos negativos concentrados en pacientes jóvenes, físicamente activos y sin antecedentes familiares cuyas mediciones clínicas se solapan con el grupo sin diabetes; falsos positivos en adultos mayores con factores metabólicos elevados aún sin diagnóstico registrado.
 
 ### 7.3. Submission
 
@@ -240,10 +253,11 @@ Las matrices X_train_proc, X_val_proc y X_test_proc corresponden a la configurac
 
 | Miembro | Rol principal | Tareas asignadas |
 |---|---|---|
-| _Nombre 1_ | _Coord. / EDA_ | _Pendiente_ |
-| _Nombre 2_ | _Preprocesamiento_ | _Pendiente_ |
-| _Nombre 3_ | _Modelado y optimización_ | _Pendiente_ |
-| _Nombre 4_ | _Evaluación e informe_ | _Pendiente_ |
+| Maria Fernanda Ibarra Morera | Análisis y comprensión del problema y EDA | `notebooks/01_eda.ipynb`, figuras exploratorias y secciones 1–2 del informe |
+| Dallian Ausdrey Saldarriaga Serna | Preprocesamiento | `notebooks/02_preprocessing.ipynb`, `data/processed/*.joblib` y sección 3 |
+| Yamid Restrepo Caballero | Modelo 1: Regresión Logística | `notebooks/03_logistic_regression.ipynb`, `results/*/logistic_regression/` y secciones 4.1 y 5.1 |
+| Marian Jose Villalobos Quiros | Modelo 2: Random Forest | `notebooks/04_random_forest.ipynb`, `results/*/random_forest/` y secciones 4.2 y 5.2 |
+| Javier Fernando Aguilar Gramajo | Modelo 3: XGBoost y comparativa final | `notebooks/05_xgboost.ipynb`, `results/*/xgboost/` y secciones 4.3, 5.3 y 5.4 |
 
 > El reparto definitivo debe reflejarse también en el informe PDF (apartado 7).
 
