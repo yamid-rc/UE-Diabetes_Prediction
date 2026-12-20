@@ -38,8 +38,44 @@
 
 ## 3. Metodología seguida y preprocesamiento
 
-> **[Pendiente de integrar — Responsable: Dallian Ausdrey Saldarriaga Serna | Extensión sugerida: ~1,25 páginas]**  
-> Describir el protocolo común sin fuga de información: exclusión de `id`, división estratificada `80/20` (`RANDOM_STATE = 42`: `560.000` entrenamiento y `140.000` *hold-out*), validación cruzada estratificada de `3` particiones, y plantillas diferenciadas en `data/processed/preprocessors_cv.joblib` (`StandardScaler` para regresión logística frente a escala original en árboles, `OneHotEncoder(drop='first')` en nominales, `OrdinalEncoder` jerárquico en educación/ingresos y `passthrough` en binarias), referenciando `notebooks/02_preprocessing.ipynb`.
+| **560.000** | **140.000** | **3 Folds** | **24 → 31** |
+| :---: | :---: | :---: | :---: |
+| **Train (80 %)**<br>*Partición estratificada (`seed = 42`)* | **Hold-out (20 %)**<br>*Reservado hasta evaluación final* | **Stratified CV**<br>*Ajuste sin fuga de información* | **Predictores finales**<br>*0 nulos tras transformación* |
+
+
+Para garantizar una comparativa rigurosa, reproducible y libre de sesgos entre las tres familias algorítmicas evaluadas, se definió un protocolo común de limpieza, partición y transformación implementado íntegramente en `notebooks/02_preprocessing.ipynb`. El principio rector del flujo es la prevención estricta de la fuga de información (*data leakage*): ningún estadístico derivado de los datos (medias, desviaciones típicas o mapas de categorías) se calcula sobre el conjunto completo, sino exclusivamente dentro del subconjunto de entrenamiento de cada partición mediante objetos `Pipeline`.
+
+### 3.1. Limpieza estructural y verificación de integridad
+
+A partir de los hallazgos del EDA sobre las `700.000` observaciones de entrenamiento (`26` columnas) y `300.000` de prueba (`25` columnas), se ejecutaron controles previos a la partición sin alterar distribuciones estadísticas:
+
+- **Integridad y consistencia de categorías:** Se ratificó la ausencia total de valores nulos (`0,0 %` en *train* y *test*) y de registros duplicados (`0` filas), así como la correspondencia exacta de dominios categóricos entre entrenamiento y prueba, descartando la aparición de categorías no vistas en inferencia.
+- **Exclusión de `id` y tipado del objetivo:** Se eliminó la variable `id` (`700.000` valores únicos) por ser un identificador arbitrario sin capacidad predictiva cuyo mantenimiento favorecería la memorización. Asimismo, la variable objetivo `diagnosed_diabetes` se convirtió de `float64` a entero binario (`int`).
+- **Conservación de señal clínica:** Dado que las variables numéricas presentan rangos fisiológicos plausibles y los valores extremos detectados responden a perfiles metabólicos reales, no se aplicaron eliminaciones de registros ni imputaciones artificiales.
+- En cuanto a las 70 observaciones con presión sistólica $\le$ diastólica identificadas en el EDA (0,01 % del conjunto de entrenamiento), se decidió conservarlas sin alterarlas para preservar la distribución original del challenge sintético, dado que su peso residual no distorsiona los estimadores globales ni la partición estratificada.
+
+### 3.2. Partición estratificada y esquema de validación cruzada
+
+Con el fin de asegurar reproducibilidad exacta entre todos los integrantes del equipo, todas las operaciones aleatorias se fijaron mediante la semilla global `RANDOM_STATE = 42`:
+
+1. **División *train / hold-out* (`80/20` estratificada):** Tras separar la variable objetivo y descartar `id`, los `700.000` registros se dividieron en **`560.000` observaciones de entrenamiento (`X_train`)** y **`140.000` observaciones de prueba interna (`X_val`)**. La estratificación preserva exactamente el desbalance moderado original (`62,33 %` positivos frente a `37,67 %` negativos; razón `1,65:1`) en ambas particiones. El *hold-out* permanece completamente aislado hasta la evaluación definitiva de los modelos seleccionados.
+2. **Validación cruzada estratificada (`3-Fold Stratified CV`):** Sobre `X_train` se estableció un esquema común de `3` particiones estratificadas para la selección de modelos y optimización de hiperparámetros. Frente al elevado volumen muestral (`560.000` registros), tres *folds* proporcionan estimaciones estables del desempeño fuera de muestra (varianza entre *folds* despreciable) y controlan el sobreajuste sin penalizar el tiempo de cómputo en ensambles de árboles.
+
+### 3.3. Plantillas diferenciadas de preprocesamiento (`preprocessors_cv.joblib`)
+
+Debido a que los modelos lineales y los algoritmos basados en árboles presentan sensibilidades distintas ante la escala numérica y la colinealidad, se diseñaron y serializaron dos plantillas diferenciadas en `data/processed/preprocessors_cv.joblib`: `preprocessors_cv['logistica']` y `preprocessors_cv['arboles']`. Ambas transforman los **`24` predictores originales** en un espacio unificado de **`31` características** (Tabla A), integrándose dentro de los *pipelines* de cada modelo para ejecutar `fit` únicamente sobre entrenamiento y `transform` sobre validación y prueba.
+
+| Grupo y prefijo | Variables originales (n.º) | Plantilla `logistica` | Plantilla `arboles` | Salida y justificación técnica |
+|---|---|---|---|---|
+| **Cuantitativas** (`num__`) | `age`, `alcohol_consumption_per_week`, `physical_activity_minutes_per_week`, `diet_score`, `sleep_hours_per_day`, `screen_time_hours_per_day`, `bmi`, `waist_to_hip_ratio`, `systolic_bp`, `diastolic_bp`, `heart_rate`, `cholesterol_total`, `hdl_cholesterol`, `ldl_cholesterol`, `triglycerides` (**15**) | `StandardScaler` | Escala original (*sin escalado*) | **15 columnas.** La estandarización ($\mu=0, \sigma=1$) evita que la penalización L2 y el optimizador `L-BFGS` se sesguen hacia variables de mayor magnitud. Los árboles son invariantes a transformaciones monótonas y conservan umbrales directamente interpretables. |
+| **Nominales** (`nom__`) | `gender` (3), `ethnicity` (5), `employment_status` (4), `smoking_status` (3) (**4**) | `OneHotEncoder(drop='first')` | `OneHotEncoder(drop='first')` | **11 columnas.** Evita introducir órdenes artificiales y descarta una categoría base por variable (`Female`, `Asian`, `Employed`, `Current`) para prevenir multicolinealidad exacta con el intercepto en regresión logística. |
+| **Ordinales** (`ord__`) | `education_level` (4 niveles: *No formal* → *Postgraduate*) e `income_level` (5 niveles: *Low* → *High*) (**2**) | `OrdinalEncoder` jerárquico | `OrdinalEncoder` jerárquico | **2 columnas.** Codifica explícitamente la jerarquía socioeconómica y educativa natural sin expandir innecesariamente la dimensionalidad. |
+| **Binarias** (`bin__`) | `family_history_diabetes`, `hypertension_history`, `cardiovascular_history` (**3**) | `passthrough` | `passthrough` | **3 columnas.** Ya codificadas en formato numérico `0/1`, se preservan intactas evitando transformaciones redundantes. |
+
+*Tabla A. Esquema de transformación de variables en las plantillas diferenciadas (`data/processed/preprocessors_cv.joblib` y `notebooks/02_preprocessing.ipynb`).*
+
+Tras verificar la aplicación del preprocesador ajustado exclusivamente sobre `X_train`, se confirmó consistencia dimensional y ausencia total de valores faltantes en las tres matrices resultantes: **`X_train_proc` `(560.000, 31)`**, **`X_val_proc` `(140.000, 31)`** y **`X_test_proc` `(300.000, 31)`** (`0` nulos en todas ellas). Esta estandarización garantiza que las diferencias de desempeño reportadas en las secciones 4 y 5 respondan exclusivamente a la capacidad inductiva de cada algoritmo y no a discrepancias en la preparación de los datos.
+
 
 ---
 
