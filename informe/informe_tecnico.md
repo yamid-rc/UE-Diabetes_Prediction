@@ -145,7 +145,11 @@ Finalmente, el análisis de errores (`results/metrics/logistic_regression/lr_err
 El dataset se divide en un 56% entrenamiento, un 30% para test y un 14% para hold-out (evaluación final independiente). El modelo de Random Forest se construye con una línea base o baseline de 100 árboles que corresponde al valor predeterminado de scikit-learn. Se limita la profundidad de los árboles a un máximo de 10 y se realiza validación cruzada de 3 folds sobre los datos de entrenamiento; esto con el fin de reducir la complejidad y controlar el consumo de recursos computacionales.
 El modelo Random Forest inicial presenta un ROC-AUC de entrenamiento del 71.59%, con una diferencia reducida con la media de validación (1.86%). Un recall del 90.31% en validación resalta la capacidad para identificar casos positivos de diabetes; no obstante, el ROC-AUC de validación del 69.73% evidencia que hay margen de mejora en la capacidad para discriminar entre resultados de diagnóstico (resultado de diabetes falso vs verdadero), lo que justifica la optimización de hiperparámetros. Para dicha optimización, se aplica RandomizedSearchCV para 10 configuraciones diferentes reduciendo el número máximo de árboles y limitando la profundidad, esto considerando el número de instancias de entrenamiento y los recursos computacionales disponibles. De acuerdo con Bergstra y Bengio (2012), cuando se compara RandomizedSearchCV frente a un método exhaustivo como GridSearchCV, la búsqueda aleatoria resulta ser más eficiente en la optimización de los hiperparámetros. En la siguiente figura se muestran los hiperparámetros y los valores candidatos utilizados:
 
-INSERTAR IMAGEN DE HIPERPAR. AQUI
+<p align="center">
+  <img src="/results/figures/random_forest/rf_Hiperametros_RandomizedSearch.png" width="600">
+  <br>
+  <em>Figura 3. Hiperparámetros para RandomizedSearchCV. Fuente: generada con ChatGPT.</em>
+</p>
 
 El espacio de búsqueda tiene entonces 2x3x3x3x3x2 = 324 combinaciones posibles.
 Los resultados obtenidos muestran que las desviaciones estándar son pequeñas, lo que significa que hay mayor consistencia en el rendimiento de las configuraciones entre folds o particiones de validación cruzada. Se infiere además que la configuración C10 es la que presenta el mayor ROC-AUC de validación con respecto al baseline (70.41% vs 69.73%). No obstante, al comparar los resultados de entrenamiento y validación, C10 muestra una baja en el rendimiento en validación y un mayor gap de generalización, lo cual podría ser señal de sobreajuste. Dicho resultado también evidencia que la búsqueda de hiperparámetros con RandomizedSearchCV tuvo un impacto reducido en el ROC-AUC. 
@@ -153,7 +157,11 @@ Considerando las señales de sobreajuste para C10 y que la configuración C9 red
 Posteriormente se procede a evaluar la configuración elegida (C18) con los datos de hold-out. Se mantuvo el umbral de clasificación predeterminado de 0,5 con el propósito de establecer condiciones homogéneas de evaluación entre los modelos. Los resultados aportan evidencia favorable de la capacidad de generalización de C18 y respaldan la regularización aplicada durante la segunda optimización de hiperparámetros. No obstante, el área bajo la curva del ROC-AUC de 70,42 % evidencia una capacidad discriminativa moderada pero superior a la de un clasificador aleatorio (50%). 
 La matriz de confusión evidencia que Random Forest C18 presenta una mayor capacidad para identificar casos positivos de diabetes que casos negativos, alcanzando una sensibilidad del 86,10 % frente a una especificidad del 35,49 %.
 
-INSERTAR MATRIZ AQUI
+<p align="center">
+  <img src="/results/figures/random_forest/rf_holdout_confusion_matrix.png" width="600">
+  <br>
+  <em>Figura 4. Matriz de confusión del modelo final de Random Forest. Fuente: elaboración propia.</em>
+</p>
 
 Aunque el modelo consigue detectar una proporción elevada de los casos verdaderos positivos, presenta una tasa considerable de falsos positivos del 64,51 %. Estos resultados reflejan un desequilibrio en el rendimiento por clase y las limitaciones del modelo para distinguir correctamente a las personas sin diabetes. 
 A partir del análisis de feature importance, se deduce que el historial familiar de diabetes, el nivel de actividad física, la edad, el índice de masa corporal y los triglicéridos son las variables con mayor influencia. El análisis de estas variables muestra que los falsos positivos comparten un perfil similar con los verdaderos positivos, mientras que los falsos negativos se asemejan a los verdaderos negativos. Esto sugiere que el modelo tiene dificultades para distinguir clases diferentes que tienen características similares.
