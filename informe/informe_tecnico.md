@@ -15,7 +15,7 @@
 
 **Integrantes del equipo:**
 - Maria Fernanda Ibarra Morera
-- Dallian Ausdrey Saldarriaga Serna
+- Dalliana Ausdrey Saldarriaga Serna
 - Yamid Restrepo Caballero
 - Marian Jose Villalobos Quiros
 - Javier Fernando Aguilar Gramajo
