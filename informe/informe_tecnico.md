@@ -32,10 +32,39 @@ La estructura del análisis se compone primeramente de la comprensión de los da
 
 ## 2. Descripción del dataset y análisis exploratorio (EDA)
 
-> **[Pendiente de integrar — Responsable: Maria Fernanda Ibarra Morera | Extensión sugerida: ~1,5 páginas]**  
-> Sintetizar dimensiones (`700.000` registros en entrenamiento, `300.000` en prueba, `24` predictores sin nulos ni duplicados), tipología (`15` cuantitativas, `4` nominales, `2` ordinales, `3` binarias), inconsistencias puntuales (`70` filas con presión sistólica $\le$ diastólica), desbalance moderado (`62,33 %` positivos vs. `37,67 %` negativos; `1,65:1`), asimetría/atípicos (`physical_activity_minutes_per_week` y `10,59 %` con atípicos por IQR) y pares colineales (`cholesterol_total`–`ldl_cholesterol`, $r=0,81$; `bmi`–`waist_to_hip_ratio`, $r=0,76$), incluyendo solo 1–2 figuras clave de `results/figures/eda/`.
+### 2.1. Caracterización y calidad del dataset
+
+El análisis exploratorio, desarrollado en `notebooks/01_eda.ipynb`, comprende la caracterización estructural, la evaluación de calidad y el estudio de las distribuciones y asociaciones de los datos originales. El dataset contiene **700.000 registros de entrenamiento (26 columnas)** y **300.000 de prueba (25 columnas)**, con 24 predictores comunes, un identificador único (`id`) y la variable objetivo binaria `diagnosed_diabetes`, disponible únicamente en entrenamiento.
+
+Los predictores se clasificaron semánticamente en 15 variables cuantitativas (edad, estilo de vida, indicadores antropométricos, cardiovasculares y lipídicos), 4 nominales (género, etnia, tabaquismo y situación laboral), 2 ordinales (nivel educativo e ingresos) y 3 binarias (antecedentes familiares de diabetes, hipertensión y enfermedad cardiovascular).
+
+No se detectaron valores faltantes ni registros duplicados dentro de cada conjunto. Sin embargo, se identificaron inconsistencias fisiológicas puntuales: 70 registros de entrenamiento (0,01 %) y 48 de prueba con presión sistólica menor o igual a la diastólica, además de 2 registros de prueba con LDL superior al colesterol total. Estas observaciones se documentaron sin modificar los datos.
+
+### 2.2. Análisis univariado y variable objetivo
+
+La clase positiva representa el **62,33 %** (436.307 registros) y la negativa el **37,67 %** (263.693 registros), con una razón de 1,65:1. Este desbalance moderado implica que un clasificador mayoritario alcanzaría una exactitud del 62,33 % sin capacidad discriminativa, lo que justifica considerar métricas como ROC-AUC y particiones estratificadas.
+
+Trece de las 15 variables cuantitativas presentan asimetría absoluta inferior a 0,2. Destaca la actividad física semanal, con asimetría positiva elevada (2,81), media de 80,23 minutos y mediana de 71 minutos. El consumo semanal de alcohol presenta asimetría moderada (0,93). En las variables categóricas se identificaron grupos de baja representación, como `Other` en género (0,53 %). Los antecedentes familiares de diabetes, hipertensión y enfermedad cardiovascular están presentes en el 14,94 %, 18,20 % y 3,03 % de los registros, respectivamente.
+
+### 2.3. Análisis bivariado y correlaciones
+
+La comparación descriptiva según el diagnóstico muestra que el grupo con diabetes presenta mayor edad media (51,82 frente a 47,94 años), menor actividad física semanal (73,47 frente a 91,41 minutos) y mayor IMC (26,11 frente a 25,49). También registra valores medios superiores de presión arterial, colesterol total, LDL y triglicéridos, mientras que la puntuación de dieta y el HDL son inferiores. El considerable solapamiento entre distribuciones sugiere la necesidad de evaluar conjuntamente múltiples predictores.
+
+Se analizaron 105 pares de variables cuantitativas mediante los coeficientes de Pearson y Spearman. Las asociaciones más elevadas corresponden a colesterol total–LDL ($r=0,8059$; $\rho=0,8053$) e IMC–relación cintura-cadera ($r=0,7572$; $\rho=0,7414$). La concordancia entre ambos métodos señala posibles redundancias que deberán evaluarse según la sensibilidad de cada modelo a la multicolinealidad.
+
+![Matriz de correlación de Pearson](../results/figures/eda/eda_pearson_correlation.png)
+
+*Figura EDA-1. Correlaciones lineales entre predictores cuantitativos. Fuente: elaboración propia.*
+
+### 2.4. Valores atípicos y principales hallazgos
+
+Mediante el criterio de 1,5 veces el rango intercuartílico (IQR), se identificaron **74.111 observaciones (10,59 %)** con al menos un valor atípico. La actividad física semanal concentra el mayor porcentaje (4,78 %), seguida de los triglicéridos (1,29 %); las restantes 13 variables presentan porcentajes inferiores al 1 %. La condición de atípico estadístico no implica necesariamente un error de medición.
+
+En conjunto, el EDA evidencia una elevada completitud, diferencias entre clases, asimetrías puntuales y asociaciones relevantes entre predictores. Estos hallazgos orientan el preprocesamiento y la evaluación de modelos, sin establecer causalidad ni relevancia predictiva definitiva. Dado el carácter sintético del dataset, los resultados no permiten inferir prevalencia real ni generalización clínica. Durante esta etapa se conservaron íntegramente los datos originales, sin imputaciones, transformaciones ni eliminación de registros.
+
 
 ---
+
 
 ## 3. Metodología seguida y preprocesamiento
 
