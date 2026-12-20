@@ -1,11 +1,12 @@
-# --- Datos (descargables desde Kaggle, no se versionan) ---
+# --- Datos (CSV crudos descomprimidos no se versionan; se permiten los .zip en data/raw/) ---
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/*.zip
 
 data/processed/*
 !data/processed/.gitkeep
+!data/processed/*.joblib
 
-*.zip
 *.csv.gz
 
 # --- Entornos virtuales y cachés ---
@@ -36,4 +37,5 @@ Thumbs.db
 
 # --- Outputs regenerables ---
 results/submission.csv
+informe/*.html
 *.log
