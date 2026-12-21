@@ -279,6 +279,7 @@ Con el umbral de 0,50 las métricas de clasificación discriminan poco entre mod
 ## 6. Conclusiones, limitaciones y siguientes pasos
 
 Conclusiones:
+- En términos generales, XGBoost se posicionó como el mejor modelo para la predicción de diabetes, al obtener el mayor ROC-AUC (72,83 %) en comparación con Random Forest y Regresión Logística, demostrando una mayor capacidad para discriminar entre individuos con y sin diabetes. Este resultado sugiere que su estrategia de aprendizaje secuencial, basada en la corrección progresiva de los errores, permitió aprovechar mejor la información disponible en el conjunto de datos.
 - El protocolo común con `Pipeline` diferenciados evitó fugas de datos (diferencias CV vs. *hold-out* `< 0,1` pp). La Regresión Logística alcanzó **`69,48 %` de ROC-AUC** en segundos —a solo `0,94` pp del Random Forest (`70,42 %`)—, demostrando que la señal predominante del problema es aditiva y aportando interpretación directa vía *Odds Ratios* (`OR = 4,79` en historial familiar; `OR = 0,69` en actividad física), mientras los árboles capturan no linealidades adicionales.
 - El incremento de la complejidad algorítmica en los 3 algoritmos evaluados produjo mejoras relativamente moderadas en el ROC-AUC, lo que evidencia que una mayor complejidad no necesariamente se traduce en mejoras sustanciales de la capacidad predictiva.
 - El análisis de errores sugiere que la similitud entre los perfiles de observaciones pertenecientes a diferentes clases podría limitar la capacidad discriminativa del modelo.
