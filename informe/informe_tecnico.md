@@ -126,8 +126,18 @@ Random Forest: es parte de la familia de los modelos de clasificación y regresi
 
 ### 4.3. Modelo 3: XGBoost (Javier Fernando Aguilar Gramajo)
 
-> **[Pendiente de integrar — Responsable: Javier Fernando Aguilar Gramajo | Extensión sugerida: ~0,8 páginas]**  
-> Justificar *gradient boosting*, resumir el espacio explorado en `RandomizedSearchCV`, el control de sobreajuste y los hiperparámetros elegidos en `notebooks/05_xgboost.ipynb`.
+:::kpi
+72,76 % | ROC-AUC en validación cruzada | Optuna, ensayo 37
+1,63 pp | Brecha entrenamiento-validación | Baseline: 3,18 pp
+2.794 | Árboles del modelo final | Parada temprana
+40 | Configuraciones evaluadas | Por cada método de búsqueda
+:::
+
+*Gradient boosting* construye los árboles de forma secuencial: cada uno corrige los errores del conjunto anterior, lo que le permite capturar relaciones no lineales e interacciones entre variables con una regularización explícita (Chen & Guestrin, 2016). Se eligió XGBoost como tercer modelo por su ajuste a datos tabulares con variables mixtas y porque incorpora penalización L2, ganancia mínima por división y submuestreo de filas y columnas, herramientas directas contra el sobreajuste. Con una configuración inicial de 300 árboles y profundidad 6, alcanzó un ROC-AUC de validación de 72,43 %, por encima de la Regresión Logística (69,43 %) y de Random Forest (69,73 %), aunque con una brecha de generalización de 3,18 pp que justificó optimizar sus hiperparámetros. El entrenamiento se realizó en GPU, y no se aplicó remuestreo, ya que la clase positiva es mayoritaria (62,33 %).
+
+La optimización se realizó en dos etapas sobre la misma validación cruzada estratificada de 3 particiones. Primero, una búsqueda aleatoria de 40 configuraciones sobre un espacio de 38.880 combinaciones de nueve hiperparámetros (Bergstra & Bengio, 2012). Las diez mejores configuraciones quedaron separadas por solo 0,15 pp de ROC-AUC, por lo que no se eligió la de mayor puntaje (72,71 %, brecha de 3,52 pp) sino una con rendimiento equivalente y menor brecha (72,68 %, brecha de 2,28 pp), el mismo criterio aplicado en Random Forest. El peso de clases no mejoró el desempeño, por lo que se fijó en su valor neutro. Segundo, una optimización bayesiana con Optuna (Akiba et al., 2019) con el mismo presupuesto de 40 ensayos, sobre rangos continuos y hasta 3.000 árboles con parada temprana. Esa parada se evalúa en un 10 % apartado del entrenamiento de cada partición, nunca en la partición de validación ni en el hold-out, para no inflar la métrica. Treinta ensayos se completaron y diez se detuvieron por bajo rendimiento. El mejor, el ensayo 37, alcanzó 72,76 % con una brecha de 1,63 pp, mejor en ambos criterios que la búsqueda aleatoria, a un costo de 11,1 minutos frente a 8,5.
+
+La configuración final combina árboles poco profundos con regularización marcada: profundidad 3, tasa de aprendizaje 0,066, `min_child_weight` de 12,4, `subsample` de 0,85, `colsample_bytree` de 0,46, `reg_lambda` de 6,97, `gamma` de 0,49 y 2.794 árboles. Este perfil es coherente con una señal moderada y distribuida entre muchas variables, en la que los modelos más complejos tienden a ajustar ruido. El detalle de la búsqueda está en `notebooks/05_xgboost.ipynb` y `results/metrics/xgboost/xgb_optuna_search.csv`.
 
 ---
 
@@ -193,24 +203,51 @@ A partir del análisis de feature importance, se deduce que el historial familia
 
 ### 5.3. Evaluación detallada — XGBoost (Javier Fernando Aguilar Gramajo)
 
-> **[Pendiente de integrar — Responsable: Javier Fernando Aguilar Gramajo | Extensión sugerida: ~1,0 página]**  
-> Presentar métricas en *hold-out*, importancia de variables, figuras principales y análisis de errores desde `results/metrics/xgboost/` y `results/figures/xgboost/`.
+:::kpi
+72,83 % | ROC-AUC en hold-out | +0,07 pp sobre la validación cruzada
+1,07 pp | Brecha entrenamiento-hold-out | Sin señales de sobreajuste
+81,22 % | PR-AUC en hold-out | Prevalencia base: 62,33 %
+0,1996 | Brier score | El menor de los tres modelos
+:::
+
+El modelo final se reentrenó con los 560.000 registros de entrenamiento y se evaluó una sola vez en el hold-out de 140.000. Con el umbral de 0,50 alcanzó una sensibilidad de 84,03 %, una especificidad de 42,94 %, una precisión de 70,90 % y un F1 de 76,91 %, además de un Gini de 45,66 % y un KS de 33,05 %. La brecha entre el ROC-AUC de entrenamiento (73,90 %) y el de hold-out (72,83 %) es de 1,07 pp, y la curva de aprendizaje por número de árboles muestra que el hold-out sigue mejorando hasta los 2.794 árboles, sin el descenso propio del sobreajuste.
+
+Según los valores SHAP (Lundberg & Lee, 2017), tres variables concentran el 58,8 % del efecto del modelo: actividad física (23,7 %), antecedente familiar de diabetes (20,9 %) y edad (14,3 %), seguidas de triglicéridos (7,2 %) e IMC (4,3 %). Son las mismas que lideran la Regresión Logística y Random Forest, en distinto orden. La actividad física actúa como factor protector y el antecedente familiar y la edad como factores de riesgo (Figura 5). Tres variables (frecuencia cardiaca, presión diastólica y relación cintura-cadera) no siguen la dirección clínica esperada, posiblemente por el origen sintético de los datos: imponer restricciones monotónicas a las 16 variables reduce el ROC-AUC en 2,76 pp, aunque una versión con 14 restricciones, sin actividad física ni triglicéridos, pierde solo 0,17 pp.
+
+| Importancia de variables (SHAP) | Efecto de cada variable por paciente |
+|---|---|
+| ![Importancia SHAP](../results/figures/xgboost/xgb_shap_importance.png) | ![Gráfico de enjambre SHAP](../results/figures/xgboost/xgb_shap_beeswarm.png) |
+
+*Figura 5. Importancia global y dirección del efecto de las variables en el hold-out (`results/figures/xgboost/xgb_shap_importance.png` y `xgb_shap_beeswarm.png`).*
+
+El modelo clasificó correctamente a 73.324 pacientes con diabetes y a 22.647 sin ella, con 30.092 falsos positivos y 13.937 falsos negativos (Figura 6). Los errores se concentran en pacientes cuyo perfil se parece al de la clase contraria: los falsos negativos son casi idénticos a los verdaderos negativos (antecedente familiar en alrededor de 0,2 % de ambos grupos y 108 frente a 119 minutos semanales de actividad física), y los falsos positivos se parecen a los verdaderos positivos salvo en el antecedente familiar (9,1 % frente a 24,8 %). Esto sugiere que las variables disponibles no separan bien a estos pacientes.
+
+![Matriz de confusión y distribución de probabilidades del modelo XGBoost](../results/figures/xgboost/xgb_holdout_confusion_and_scores.png)
+
+*Figura 6. Matriz de confusión y distribución de las probabilidades predichas en hold-out (`results/figures/xgboost/xgb_holdout_confusion_and_scores.png`).*
+
+El umbral de 0,50 no es el más adecuado. Con predicciones fuera de muestra del entrenamiento, el índice de Youden lo ubica en 0,62 (sensibilidad de 63,85 % y especificidad de 69,05 %), mientras que maximizar el F1 lo desplaza a 0,39, donde la especificidad cae a 21,5 % y el F1 (78,15 %) apenas supera al de predecir siempre positivo (76,79 %). Si un falso negativo cuesta el triple que un falso positivo, el umbral óptimo es 0,255, muy cerca del 0,25 que predice la teoría, lo que respalda la calibración de las probabilidades. Aun así, el costo medio resultante (0,372) apenas mejora al de un tamizaje universal (0,377). Los detalles están en `notebooks/05_xgboost.ipynb` y `results/metrics/xgboost/`.
 
 ---
 
 ### 5.4. Comparativa global de modelos
 
-> **[A consolidar al cierre — Responsable: Javier Fernando Aguilar Gramajo | Extensión sugerida: ~0,75 páginas]**  
-> Completar la fila de XGBoost y comentar la comparación global de curvas, métricas y tiempos.
-
 | Modelo | Configuración final | ROC-AUC Base CV (%) | ROC-AUC Final CV (%) | ROC-AUC Hold-out (%) | Precision (%) | Recall (%) | F1 (%) | Accuracy (%) | Tiempo ajuste |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Regresión Logística** (Base) | `C=1,0`, `None` | 69,43 | 69,43 | 69,47 | 68,23 | 86,35 | 76,23 | 66,43 | ~2,3 s / fold |
 | **Regresión Logística** (`C2`) | `C=0,01`, `balanced` | 69,43 | 69,44 | **69,48** | 75,42 | 59,60 | 66,58 | 62,71 | 32,5 s (24 fits) |
-| **Random Forest** (`C18`) | `100` árb., `depth=12`, `leaf=20`, `feat=0,5` | 69,73 | 70,34 | **70,42** | 68,83 | 86,10 | 76,50 | *(completar)* | ~139 s / fold |
-| **XGBoost** *(pendiente)* | *(pendiente)* | — | — | — | — | — | — | — | — |
+| **Random Forest** (`C18`) | `100` árb., `depth=12`, `leaf=20`, `feat=0,5` | 69,73 | 70,34 | **70,42** | 68,83 | 86,10 | 76,50 | 67,04 | ~139 s / fold |
+| **XGBoost** (Optuna, ensayo 37) | `2.794` árb., `depth=3`, `lr=0,066`, `colsample=0,46` | 72,43 | 72,76 | **72,83** | 70,90 | 84,03 | 76,91 | 68,55 | 10,1 s (ajuste final, GPU) |
 
 *Tabla 2. Comparativa global de modelos bajo el protocolo común (umbral `0,50`).*
+
+![Comparación de modelos en hold-out: curvas ROC, precisión-recall y calibración](../results/figures/comparison/comparison_roc_pr_calibration.png)
+
+*Figura 7. Curvas ROC, precisión-recall y calibración de los tres modelos en hold-out (`results/figures/comparison/comparison_roc_pr_calibration.png`).*
+
+Bajo el protocolo común, XGBoost obtiene el mayor ROC-AUC en el hold-out (72,83 %), seguido de Random Forest (70,42 %) y la Regresión Logística (69,48 %). Las diferencias son estadísticamente significativas: en un bootstrap pareado de 1.000 remuestreos, XGBoost supera a la Regresión Logística por 3,36 pp (IC 95 %: 3,19 a 3,51) y a Random Forest por 2,41 pp (2,28 a 2,55), y Random Forest supera a la Regresión Logística por 0,94 pp (0,85 a 1,03). La misma ordenación se mantiene en el PR-AUC (81,22 %, 79,50 % y 78,95 %), el KS (33,05 %, 29,25 % y 27,57 %) y el Brier (0,1996, 0,2065 y 0,2211), y las probabilidades de XGBoost siguen la diagonal de calibración, mientras que la Regresión Logística subestima el riesgo por el uso de pesos balanceados.
+
+Con el umbral de 0,50 las métricas de clasificación discriminan poco entre modelos: el F1 de XGBoost (76,91 %) es prácticamente igual al de un clasificador trivial que predice siempre positivo (76,79 %), por lo que el valor de los modelos está en el ordenamiento del riesgo. El 30 % de pacientes con mayor probabilidad concentra el 40,44 % de los diabéticos con XGBoost, frente a 39,59 % con Random Forest y 39,26 % con la Regresión Logística. En los tiempos, medidos en un mismo equipo, el ajuste final tarda 2,5 s en la Regresión Logística, 43,5 s en Random Forest y 10,1 s en XGBoost, este último en GPU; los tiempos de la tabla provienen de entornos distintos y no son directamente comparables.
 
 ---
 
@@ -237,9 +274,15 @@ A partir del análisis de feature importance, se deduce que el historial familia
 
 ## 8. Referencias
 
+Akiba, T., Sano, S., Yanase, T., Ohta, T., & Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. En *Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining* (pp. 2623–2631). ACM. https://doi.org/10.1145/3292500.3330701 
+
 Bergstra, J., & Bengio, Y. (2012). Random search for hyper-parameter optimization. *Journal of Machine Learning Research, 13*, 281–305. https://jmlr.org/papers/v13/bergstra12a.html
 
+Chen, T., & Guestrin, C. (2016). XGBoost: A scalable tree boosting system. En *Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining* (pp. 785–794). ACM. https://doi.org/10.1145/2939672.2939785
+
 Kaggle. (2025). *Diabetes prediction challenge* [Competición]. https://www.kaggle.com/competitions/playground-series-s5e12
+
+Lundberg, S. M., & Lee, S.-I. (2017). A unified approach to interpreting model predictions. En *Advances in Neural Information Processing Systems* (Vol. 30, pp. 4765–4774). https://arxiv.org/abs/1705.07874
 
 MedCalc Software Ltd. (s. f.). *Curvas ROC*. https://www.medcalc.org/es/manual/roc-curves.php
 
