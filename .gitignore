@@ -39,3 +39,6 @@ Thumbs.db
 results/submission.csv
 informe/*.html
 *.log
+
+results/submissions/
+results/metrics/comparison/holdout_probabilities_all_models.csv

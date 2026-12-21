@@ -1,0 +1,16 @@
+{
+  "age": 1,
+  "bmi": 1,
+  "waist_to_hip_ratio": 1,
+  "systolic_bp": 1,
+  "diastolic_bp": 1,
+  "heart_rate": 1,
+  "cholesterol_total": 1,
+  "ldl_cholesterol": 1,
+  "screen_time_hours_per_day": 1,
+  "family_history_diabetes": 1,
+  "hypertension_history": 1,
+  "cardiovascular_history": 1,
+  "diet_score": -1,
+  "hdl_cholesterol": -1
+}
