@@ -73,6 +73,15 @@ En conjunto, el EDA evidencia una elevada completitud, diferencias entre clases,
 24 → 31 | Predictores finales | 0 nulos tras transformar
 :::
 
+| Etapa | Decisión | Resultado |
+|---|---|---|
+| **Limpieza** | Sin nulos ni duplicados; se elimina `id` | 24 predictores |
+| **Partición** | 80/20 estratificada, `RANDOM_STATE = 42` | 560.000 / 140.000 |
+| **Validación** | `3-Fold Stratified CV` sobre entrenamiento | 3 folds |
+| **Transformación** | Dos plantillas: `logistica` y `arboles` | 31 características |
+
+*Tabla B. Resumen del protocolo de preprocesamiento.*
+
 Para garantizar una comparativa rigurosa, reproducible y libre de sesgos entre las tres familias algorítmicas evaluadas, se definió un protocolo común de limpieza, partición y transformación implementado íntegramente en `notebooks/02_preprocessing.ipynb`. El principio rector del flujo es la prevención estricta de la fuga de información (*data leakage*): ningún estadístico derivado de los datos (medias, desviaciones típicas o mapas de categorías) se calcula sobre el conjunto completo, sino exclusivamente dentro del subconjunto de entrenamiento de cada partición mediante objetos `Pipeline`.
 
 ### 3.1. Limpieza estructural y verificación de integridad
@@ -95,21 +104,21 @@ Con el fin de asegurar reproducibilidad exacta entre todos los integrantes del e
 
 Debido a que los modelos lineales y los algoritmos basados en árboles presentan sensibilidades distintas ante la escala numérica y la colinealidad, se diseñaron y serializaron dos plantillas diferenciadas en `data/processed/preprocessors_cv.joblib`: `preprocessors_cv['logistica']` y `preprocessors_cv['arboles']`. Ambas transforman los **`24` predictores originales** en un espacio unificado de **`31` características** (Tabla A), integrándose dentro de los *pipelines* de cada modelo para ejecutar `fit` únicamente sobre entrenamiento y `transform` sobre validación y prueba.
 
-| Grupo (prefijo) | Variables | `logistica` | `arboles` | Salida |
+| Grupo | N.º vars | Logística | Árboles | Salida |
 |---|---|---|---|---|
-| **Cuantitativas** (`num__`) | 15 (edad, estilo de vida, antropométricas, cardiovasculares y lipídicas) | `StandardScaler` | Sin escalado | 15 columnas |
-| **Nominales** (`nom__`) | 4 (`gender`, `ethnicity`, `employment_status`, `smoking_status`) | `OneHotEncoder` (`drop='first'`) | `OneHotEncoder` (`drop='first'`) | 11 columnas |
-| **Ordinales** (`ord__`) | 2 (`education_level`, `income_level`) | `OrdinalEncoder` | `OrdinalEncoder` | 2 columnas |
-| **Binarias** (`bin__`) | 3 (`family_history_diabetes`, `hypertension_history`, `cardiovascular_history`) | `passthrough` | `passthrough` | 3 columnas |
+| **Cuantitativas** | 15 | `StandardScaler` | Sin escalado | 15 |
+| **Nominales** | 4 | `OneHotEncoder` | `OneHotEncoder` | 11 |
+| **Ordinales** | 2 | `OrdinalEncoder` | `OrdinalEncoder` | 2 |
+| **Binarias** | 3 | `passthrough` | `passthrough` | 3 |
 
 *Tabla A. Esquema de transformación de variables en las plantillas diferenciadas (`data/processed/preprocessors_cv.joblib` y `notebooks/02_preprocessing.ipynb`).*
 
 Justificación técnica de cada grupo:
 
-- **Cuantitativas:** la estandarización ($\mu=0, \sigma=1$) evita que la penalización L2 y el optimizador `L-BFGS` se sesguen hacia variables de mayor magnitud. Los árboles son invariantes a transformaciones monótonas y conservan umbrales directamente interpretables.
-- **Nominales:** evita introducir órdenes artificiales y descarta una categoría base por variable (`Female`, `Asian`, `Employed`, `Current`) para prevenir multicolinealidad exacta con el intercepto en regresión logística.
-- **Ordinales:** codifica la jerarquía natural (*No formal* → *Postgraduate*; *Low* → *High*) sin expandir la dimensionalidad.
-- **Binarias:** ya vienen en formato `0/1`, por lo que se preservan intactas.
+- **Cuantitativas (15):** `age`, `alcohol_consumption_per_week`, `physical_activity_minutes_per_week`, `diet_score`, `sleep_hours_per_day`, `screen_time_hours_per_day`, `bmi`, `waist_to_hip_ratio`, `systolic_bp`, `diastolic_bp`, `heart_rate`, `cholesterol_total`, `hdl_cholesterol`, `ldl_cholesterol` y `triglycerides`. La estandarización ($\mu=0, \sigma=1$) evita que la penalización L2 y el optimizador `L-BFGS` se sesguen hacia variables de mayor magnitud. Los árboles son invariantes a transformaciones monótonas y conservan umbrales directamente interpretables.
+- **Nominales (4):** `gender`, `ethnicity`, `employment_status` y `smoking_status`. El *one-hot* evita introducir órdenes artificiales y descarta una categoría base por variable (`Female`, `Asian`, `Employed`, `Current`) para prevenir multicolinealidad exacta con el intercepto en regresión logística.
+- **Ordinales (2):** `education_level` e `income_level`. Se codifica la jerarquía natural (*No formal* → *Postgraduate*; *Low* → *High*) sin expandir la dimensionalidad.
+- **Binarias (3):** `family_history_diabetes`, `hypertension_history` y `cardiovascular_history`. Ya vienen en formato `0/1`, por lo que se preservan intactas.
 
 Tras verificar la aplicación del preprocesador ajustado exclusivamente sobre `X_train`, se confirmó consistencia dimensional y ausencia total de valores faltantes en las tres matrices resultantes: **`X_train_proc` `(560.000, 31)`**, **`X_val_proc` `(140.000, 31)`** y **`X_test_proc` `(300.000, 31)`** (`0` nulos en todas ellas). Esta estandarización garantiza que las diferencias de desempeño reportadas en las secciones 4 y 5 respondan exclusivamente a la capacidad inductiva de cada algoritmo y no a discrepancias en la preparación de los datos.
 
