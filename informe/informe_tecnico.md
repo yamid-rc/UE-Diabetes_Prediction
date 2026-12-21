@@ -138,7 +138,8 @@ Partiendo de un *baseline* (`C = 1,0`, `class_weight = None`) evaluado con valid
 ---
 
 ### 4.2. Modelo 2: Random Forest (Marian Jose Villalobos Quiros)
-Random Forest: es parte de la familia de los modelos de clasificación y regresión (CART). De acuerdo con Rigatti (2017), los modelos CART son directos, no paramétricos (no asume que los datos provienen de una distribución definida) y se pueden utilizar ya sea en clasificación (como por ejemplo determinar si alguien tiene cáncer según la edad u otras variables) o en regresión (determinar la probabilidad de que alguien tenga cáncer). Este modelo captura la complejidad de múltiples variables como lo son los datos clínicos, demográficos y de estilo de vida; y puede identificar cuáles variables contribuyen más al resultado de la variable objetivo.
+Random Forest es un algoritmo de aprendizaje supervisado que combina el resultado de múltiples árboles de decisión para llegar a un resultado único. Es parte de la familia de los modelos de clasificación y regresión (CART). De acuerdo con Rigatti (2017), los modelos CART son directos, no paramétricos (no asume que los datos provienen de una distribución definida) y se pueden utilizar ya sea en clasificación (como por ejemplo determinar si alguien tiene cáncer según la edad u otras variables) o en regresión (determinar la probabilidad de que alguien tenga cáncer). Este modelo captura la complejidad de múltiples variables como lo son los datos clínicos, demográficos y de estilo de vida; y puede identificar cuáles variables contribuyen más al resultado de la variable objetivo. Random Forest sobresale por su capacidad para capturar relaciones no lineales e interacciones entre múltiples factores asociados y se caracteriza por ser más robusto frente al sobreajuste en comparación con un árbol de decisión individual.
+En el presente caso de estudio, la estrategia utilizada constó de una optimización de hiperparámetros en 2 fases partiendo de un modelo base de 100 árboles de decisión. Dicha estrategia no consistió solamente en maximizar el ROC-ACUC, sino también en controlar el sobreajuste y costo computacional.
 
 ---
 
@@ -279,11 +280,24 @@ Con el umbral de 0,50 las métricas de clasificación discriminan poco entre mod
 ## 6. Conclusiones, limitaciones y siguientes pasos
 
 > **[Síntesis grupal a revisar al cierre | Extensión sugerida: ~0,8 páginas]**  
-> *Puntos base ya aportados desde el Modelo 1 y su contraste inicial con Random Forest:*
 
-- **Qué ha funcionado:** El protocolo común con `Pipeline` diferenciados evitó fugas de datos (diferencias CV vs. *hold-out* `< 0,1` pp). La Regresión Logística alcanzó **`69,48 %` de ROC-AUC** en segundos —a solo `0,94` pp del Random Forest (`70,42 %`)—, demostrando que la señal predominante del problema es aditiva y aportando interpretación directa vía *Odds Ratios* (`OR = 4,79` en historial familiar; `OR = 0,69` en actividad física), mientras los árboles capturan no linealidades adicionales.
-- **Limitaciones:** Fuerte solapamiento clínico en diabéticos jóvenes sin antecedentes familiares; frontera lineal sin interacciones automáticas ni transformación de asimetrías en Regresión Logística; sensibilidad del corte `0,50` ante `class_weight='balanced'`; y carácter sintético del dataset (no extrapolable como validación clínica).
-- **Siguientes pasos:** Incorporar transformaciones logarítmicas (`physical_activity_minutes_per_week`), ratios lipídicos e interacciones (`age × bmi`) para el modelo lineal, calibrar el umbral según costos clínicos de falsos negativos y evaluar un ensamblado (*blending*) de las probabilidades de los tres modelos.
+Conclusiones:
+- El protocolo común con `Pipeline` diferenciados evitó fugas de datos (diferencias CV vs. *hold-out* `< 0,1` pp). La Regresión Logística alcanzó **`69,48 %` de ROC-AUC** en segundos —a solo `0,94` pp del Random Forest (`70,42 %`)—, demostrando que la señal predominante del problema es aditiva y aportando interpretación directa vía *Odds Ratios* (`OR = 4,79` en historial familiar; `OR = 0,69` en actividad física), mientras los árboles capturan no linealidades adicionales.
+- El incremento de la complejidad algorítmica en los 3 algoritmos evaluados produjo mejoras relativamente moderadas en el ROC-AUC, lo que evidencia que una mayor complejidad no necesariamente se traduce en mejoras sustanciales de la capacidad predictiva.
+- El análisis de errores sugiere que la similitud entre los perfiles de observaciones pertenecientes a diferentes clases podría limitar la capacidad discriminativa del modelo.
+- La elección del modelo más adecuado no debe fundamentarse solamente en la maximización del ROC-AUC, sino también en criterios como la interpretabilidad, la capacidad de generalización, la eficiencia computacional y el impacto de los errores como los falsos negativos en el contexto de la diabetes.
+
+Limitaciones:
+- Entre las limitaciones destaca un fuerte solapamiento clínico en diabéticos jóvenes sin antecedentes familiares; frontera lineal sin interacciones automáticas ni transformación de asimetrías en Regresión Logística; sensibilidad del corte `0,50` ante `class_weight='balanced'`; y carácter sintético del dataset (no extrapolable como validación clínica).
+- Comparabilidad del coste computacional: los modelos fueron entrenados utilizando diferentes entornos y estrategias de optimización.
+- Sensibilidad al umbral de clasificación: el uso de un umbral de 0,50 no necesariamente representa el equilibrio óptimo entre sensibilidad y especificidad para los tres modelos.
+- Representatividad de subgrupos: las métricas globales no permiten garantizar un rendimiento equivalente entre diferentes grupos demográficos.
+
+Siguientes pasos:
+- Incorporar transformaciones logarítmicas (`physical_activity_minutes_per_week`), ratios lipídicos e interacciones (`age × bmi`) para el modelo lineal.
+- Calibrar el umbral según costos clínicos de falsos negativos y evaluar un ensamblado (*blending*) de las probabilidades de los tres modelos.
+- Repetir los experimentos bajo condiciones computacionales equivalentes y con un presupuesto de optimización común.
+- Evaluar el rendimiento, la calibración y las tasas de error por edad, género y etnia.
 
 ---
 
@@ -314,3 +328,5 @@ MedCalc Software Ltd. (s. f.). *Curvas ROC*. https://www.medcalc.org/es/manual/r
 OpenAI. (2026). *ChatGPT* (GPT-6.2) [Modelo de lenguaje de gran tamaño]. https://chatgpt.com/
 
 Rigatti, S. J. (2017). Random forest. *Journal of Insurance Medicine, 47*(1), 31–39. https://doi.org/10.17849/insm-47-01-31-39.1
+
+Scikit-learn developers. (s. f.). RandomForestClassifier. Scikit-learn. Recuperado el 21 de diciembre de 2026, de https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
