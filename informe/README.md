@@ -22,7 +22,7 @@ Cada persona debe **reemplazar únicamente el recuadro de guía (`> ...`)** de s
 |---|---|---:|
 | **1. Introducción y contexto del problema** | Maria Fernanda Ibarra Morera | ~0,75 págs. |
 | **2. Descripción del dataset y EDA** | Maria Fernanda Ibarra Morera | ~1,50 págs. |
-| **3. Metodología y preprocesamiento** | Dallian Ausdrey Saldarriaga Serna | ~1,25 págs. |
+| **3. Metodología y preprocesamiento** | Dalliana Ausdrey Saldarriaga Serna | ~1,25 págs. |
 | **4.1 y 5.1. Modelo 1: Regresión Logística** | Yamid Restrepo Caballero | 2,00 págs. *(listo)* |
 | **4.2 y 5.2. Modelo 2: Random Forest** | Marian Jose Villalobos Quiros | ~1,80 págs. |
 | **4.3 y 5.3. Modelo 3: XGBoost** | Javier Fernando Aguilar Gramajo | ~1,80 págs. |

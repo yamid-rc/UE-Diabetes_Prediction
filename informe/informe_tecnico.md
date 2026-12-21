@@ -15,7 +15,7 @@
 
 **Integrantes del equipo:**
 - Maria Fernanda Ibarra Morera
-- Dallian Ausdrey Saldarriaga Serna
+- Dalliana Ausdrey Saldarriaga Serna
 - Yamid Restrepo Caballero
 - Marian Jose Villalobos Quiros
 - Javier Fernando Aguilar Gramajo
@@ -66,10 +66,12 @@ En conjunto, el EDA evidencia una elevada completitud, diferencias entre clases,
 
 ## 3. Metodología seguida y preprocesamiento
 
-| **560.000** | **140.000** | **3 Folds** | **24 → 31** |
-| :---: | :---: | :---: | :---: |
-| **Train (80 %)**<br>*Partición estratificada (`seed = 42`)* | **Hold-out (20 %)**<br>*Reservado hasta evaluación final* | **Stratified CV**<br>*Ajuste sin fuga de información* | **Predictores finales**<br>*0 nulos tras transformación* |
-
+:::kpi
+560.000 | Train (80 %) | Partición estratificada, seed 42
+140.000 | Hold-out (20 %) | Reservado hasta la evaluación final
+3 folds | Validación cruzada | Estratificada, sin fuga de información
+24 → 31 | Predictores finales | 0 nulos tras transformar
+:::
 
 Para garantizar una comparativa rigurosa, reproducible y libre de sesgos entre las tres familias algorítmicas evaluadas, se definió un protocolo común de limpieza, partición y transformación implementado íntegramente en `notebooks/02_preprocessing.ipynb`. El principio rector del flujo es la prevención estricta de la fuga de información (*data leakage*): ningún estadístico derivado de los datos (medias, desviaciones típicas o mapas de categorías) se calcula sobre el conjunto completo, sino exclusivamente dentro del subconjunto de entrenamiento de cada partición mediante objetos `Pipeline`.
 
@@ -93,14 +95,21 @@ Con el fin de asegurar reproducibilidad exacta entre todos los integrantes del e
 
 Debido a que los modelos lineales y los algoritmos basados en árboles presentan sensibilidades distintas ante la escala numérica y la colinealidad, se diseñaron y serializaron dos plantillas diferenciadas en `data/processed/preprocessors_cv.joblib`: `preprocessors_cv['logistica']` y `preprocessors_cv['arboles']`. Ambas transforman los **`24` predictores originales** en un espacio unificado de **`31` características** (Tabla A), integrándose dentro de los *pipelines* de cada modelo para ejecutar `fit` únicamente sobre entrenamiento y `transform` sobre validación y prueba.
 
-| Grupo y prefijo | Variables originales (n.º) | Plantilla `logistica` | Plantilla `arboles` | Salida y justificación técnica |
+| Grupo (prefijo) | Variables | `logistica` | `arboles` | Salida |
 |---|---|---|---|---|
-| **Cuantitativas** (`num__`) | `age`, `alcohol_consumption_per_week`, `physical_activity_minutes_per_week`, `diet_score`, `sleep_hours_per_day`, `screen_time_hours_per_day`, `bmi`, `waist_to_hip_ratio`, `systolic_bp`, `diastolic_bp`, `heart_rate`, `cholesterol_total`, `hdl_cholesterol`, `ldl_cholesterol`, `triglycerides` (**15**) | `StandardScaler` | Escala original (*sin escalado*) | **15 columnas.** La estandarización ($\mu=0, \sigma=1$) evita que la penalización L2 y el optimizador `L-BFGS` se sesguen hacia variables de mayor magnitud. Los árboles son invariantes a transformaciones monótonas y conservan umbrales directamente interpretables. |
-| **Nominales** (`nom__`) | `gender` (3), `ethnicity` (5), `employment_status` (4), `smoking_status` (3) (**4**) | `OneHotEncoder(drop='first')` | `OneHotEncoder(drop='first')` | **11 columnas.** Evita introducir órdenes artificiales y descarta una categoría base por variable (`Female`, `Asian`, `Employed`, `Current`) para prevenir multicolinealidad exacta con el intercepto en regresión logística. |
-| **Ordinales** (`ord__`) | `education_level` (4 niveles: *No formal* → *Postgraduate*) e `income_level` (5 niveles: *Low* → *High*) (**2**) | `OrdinalEncoder` jerárquico | `OrdinalEncoder` jerárquico | **2 columnas.** Codifica explícitamente la jerarquía socioeconómica y educativa natural sin expandir innecesariamente la dimensionalidad. |
-| **Binarias** (`bin__`) | `family_history_diabetes`, `hypertension_history`, `cardiovascular_history` (**3**) | `passthrough` | `passthrough` | **3 columnas.** Ya codificadas en formato numérico `0/1`, se preservan intactas evitando transformaciones redundantes. |
+| **Cuantitativas** (`num__`) | 15 (edad, estilo de vida, antropométricas, cardiovasculares y lipídicas) | `StandardScaler` | Sin escalado | 15 columnas |
+| **Nominales** (`nom__`) | 4 (`gender`, `ethnicity`, `employment_status`, `smoking_status`) | `OneHotEncoder` (`drop='first'`) | `OneHotEncoder` (`drop='first'`) | 11 columnas |
+| **Ordinales** (`ord__`) | 2 (`education_level`, `income_level`) | `OrdinalEncoder` | `OrdinalEncoder` | 2 columnas |
+| **Binarias** (`bin__`) | 3 (`family_history_diabetes`, `hypertension_history`, `cardiovascular_history`) | `passthrough` | `passthrough` | 3 columnas |
 
 *Tabla A. Esquema de transformación de variables en las plantillas diferenciadas (`data/processed/preprocessors_cv.joblib` y `notebooks/02_preprocessing.ipynb`).*
+
+Justificación técnica de cada grupo:
+
+- **Cuantitativas:** la estandarización ($\mu=0, \sigma=1$) evita que la penalización L2 y el optimizador `L-BFGS` se sesguen hacia variables de mayor magnitud. Los árboles son invariantes a transformaciones monótonas y conservan umbrales directamente interpretables.
+- **Nominales:** evita introducir órdenes artificiales y descarta una categoría base por variable (`Female`, `Asian`, `Employed`, `Current`) para prevenir multicolinealidad exacta con el intercepto en regresión logística.
+- **Ordinales:** codifica la jerarquía natural (*No formal* → *Postgraduate*; *Low* → *High*) sin expandir la dimensionalidad.
+- **Binarias:** ya vienen en formato `0/1`, por lo que se preservan intactas.
 
 Tras verificar la aplicación del preprocesador ajustado exclusivamente sobre `X_train`, se confirmó consistencia dimensional y ausencia total de valores faltantes en las tres matrices resultantes: **`X_train_proc` `(560.000, 31)`**, **`X_val_proc` `(140.000, 31)`** y **`X_test_proc` `(300.000, 31)`** (`0` nulos en todas ellas). Esta estandarización garantiza que las diferencias de desempeño reportadas en las secciones 4 y 5 respondan exclusivamente a la capacidad inductiva de cada algoritmo y no a discrepancias en la preparación de los datos.
 
@@ -180,11 +189,18 @@ Finalmente, el análisis de errores (`results/metrics/logistic_regression/lr_err
 ### 5.2. Evaluación detallada — Random Forest (Marian Jose Villalobos Quiros)
 
 El dataset se divide en un 56% entrenamiento, un 30% para test y un 14% para hold-out (evaluación final independiente). El modelo de Random Forest se construye con una línea base o baseline de 100 árboles que corresponde al valor predeterminado de scikit-learn. Se limita la profundidad de los árboles a un máximo de 10 y se realiza validación cruzada de 3 folds sobre los datos de entrenamiento; esto con el fin de reducir la complejidad y controlar el consumo de recursos computacionales.
-El modelo Random Forest inicial presenta un ROC-AUC de entrenamiento del 71.59%, con una diferencia reducida con la media de validación (1.86%). Un recall del 90.31% en validación resalta la capacidad para identificar casos positivos de diabetes; no obstante, el ROC-AUC de validación del 69.73% evidencia que hay margen de mejora en la capacidad para discriminar entre resultados de diagnóstico (resultado de diabetes falso vs verdadero), lo que justifica la optimización de hiperparámetros. Para dicha optimización, se aplica RandomizedSearchCV para 10 configuraciones diferentes reduciendo el número máximo de árboles y limitando la profundidad, esto considerando el número de instancias de entrenamiento y los recursos computacionales disponibles. De acuerdo con Bergstra y Bengio (2012), cuando se compara RandomizedSearchCV frente a un método exhaustivo como GridSearchCV, la búsqueda aleatoria resulta ser más eficiente en la optimización de los hiperparámetros. En la siguiente figura se muestran los hiperparámetros y los valores candidatos utilizados:
+El modelo Random Forest inicial presenta un ROC-AUC de entrenamiento del 71.59%, con una diferencia reducida con la media de validación (1.86%). Un recall del 90.31% en validación resalta la capacidad para identificar casos positivos de diabetes; no obstante, el ROC-AUC de validación del 69.73% evidencia que hay margen de mejora en la capacidad para discriminar entre resultados de diagnóstico (resultado de diabetes falso vs verdadero), lo que justifica la optimización de hiperparámetros. Para dicha optimización, se aplica RandomizedSearchCV para 10 configuraciones diferentes reduciendo el número máximo de árboles y limitando la profundidad, esto considerando el número de instancias de entrenamiento y los recursos computacionales disponibles. De acuerdo con Bergstra y Bengio (2012), cuando se compara RandomizedSearchCV frente a un método exhaustivo como GridSearchCV, la búsqueda aleatoria resulta ser más eficiente en la optimización de los hiperparámetros. En la siguiente tabla se muestran los hiperparámetros y los valores candidatos utilizados:
 
-![Hiperparámetros para RandomizedSearchCV](../results/figures/random_forest/rf_Hiperametros_RandomizedSearch.png)
+| Hiperparámetro | Valores candidatos | ¿Qué controla? |
+|---|---|---|
+| `n_estimators` | 100, 200 | Número de árboles que componen el bosque |
+| `max_depth` | 5, 10, 15 | Profundidad máxima de cada árbol |
+| `min_samples_split` | 2, 10, 20 | Mínimo de muestras necesarias para dividir un nodo interno |
+| `min_samples_leaf` | 1, 5, 10 | Mínimo de muestras que debe contener una hoja |
+| `max_features` | `sqrt`, `log2`, 0,5 | Proporción de variables candidatas en cada división |
+| `class_weight` | `None`, `balanced` | Ponderación de las clases durante el entrenamiento |
 
-*Figura 3. Hiperparámetros para RandomizedSearchCV.*
+*Tabla 2. Hiperparámetros para RandomizedSearchCV.*
 
 El espacio de búsqueda tiene entonces 2x3x3x3x3x2 = 324 combinaciones posibles.
 Los resultados obtenidos muestran que las desviaciones estándar son pequeñas, lo que significa que hay mayor consistencia en el rendimiento de las configuraciones entre folds o particiones de validación cruzada. Se infiere además que la configuración C10 es la que presenta el mayor ROC-AUC de validación con respecto al baseline (70.41% vs 69.73%). No obstante, al comparar los resultados de entrenamiento y validación, C10 muestra una baja en el rendimiento en validación y un mayor gap de generalización, lo cual podría ser señal de sobreajuste. Dicho resultado también evidencia que la búsqueda de hiperparámetros con RandomizedSearchCV tuvo un impacto reducido en el ROC-AUC. 
@@ -194,7 +210,7 @@ La matriz de confusión evidencia que Random Forest C18 presenta una mayor capac
 
 ![Matriz de confusión del modelo final de Random Forest](../results/figures/random_forest/rf_holdout_confusion_matrix.png)
 
-*Figura 4. Matriz de confusión del modelo final de Random Forest.*
+*Figura 3. Matriz de confusión del modelo final de Random Forest.*
 
 Aunque el modelo consigue detectar una proporción elevada de los casos verdaderos positivos, presenta una tasa considerable de falsos positivos del 64,51 %. Estos resultados reflejan un desequilibrio en el rendimiento por clase y las limitaciones del modelo para distinguir correctamente a las personas sin diabetes. 
 A partir del análisis de feature importance, se deduce que el historial familiar de diabetes, el nivel de actividad física, la edad, el índice de masa corporal y los triglicéridos son las variables con mayor influencia. El análisis de estas variables muestra que los falsos positivos comparten un perfil similar con los verdaderos positivos, mientras que los falsos negativos se asemejan a los verdaderos negativos. Esto sugiere que el modelo tiene dificultades para distinguir clases diferentes que tienen características similares.
@@ -218,13 +234,13 @@ Según los valores SHAP (Lundberg & Lee, 2017), tres variables concentran el 58,
 |---|---|
 | ![Importancia SHAP](../results/figures/xgboost/xgb_shap_importance.png) | ![Gráfico de enjambre SHAP](../results/figures/xgboost/xgb_shap_beeswarm.png) |
 
-*Figura 5. Importancia global y dirección del efecto de las variables en el hold-out (`results/figures/xgboost/xgb_shap_importance.png` y `xgb_shap_beeswarm.png`).*
+*Figura 4. Importancia global y dirección del efecto de las variables en el hold-out (`results/figures/xgboost/xgb_shap_importance.png` y `xgb_shap_beeswarm.png`).*
 
 El modelo clasificó correctamente a 73.324 pacientes con diabetes y a 22.647 sin ella, con 30.092 falsos positivos y 13.937 falsos negativos (Figura 6). Los errores se concentran en pacientes cuyo perfil se parece al de la clase contraria: los falsos negativos son casi idénticos a los verdaderos negativos (antecedente familiar en alrededor de 0,2 % de ambos grupos y 108 frente a 119 minutos semanales de actividad física), y los falsos positivos se parecen a los verdaderos positivos salvo en el antecedente familiar (9,1 % frente a 24,8 %). Esto sugiere que las variables disponibles no separan bien a estos pacientes.
 
 ![Matriz de confusión y distribución de probabilidades del modelo XGBoost](../results/figures/xgboost/xgb_holdout_confusion_and_scores.png)
 
-*Figura 6. Matriz de confusión y distribución de las probabilidades predichas en hold-out (`results/figures/xgboost/xgb_holdout_confusion_and_scores.png`).*
+*Figura 5. Matriz de confusión y distribución de las probabilidades predichas en hold-out (`results/figures/xgboost/xgb_holdout_confusion_and_scores.png`).*
 
 El umbral de 0,50 no es el más adecuado. Con predicciones fuera de muestra del entrenamiento, el índice de Youden lo ubica en 0,62 (sensibilidad de 63,85 % y especificidad de 69,05 %), mientras que maximizar el F1 lo desplaza a 0,39, donde la especificidad cae a 21,5 % y el F1 (78,15 %) apenas supera al de predecir siempre positivo (76,79 %). Si un falso negativo cuesta el triple que un falso positivo, el umbral óptimo es 0,255, muy cerca del 0,25 que predice la teoría, lo que respalda la calibración de las probabilidades. Aun así, el costo medio resultante (0,372) apenas mejora al de un tamizaje universal (0,377). Los detalles están en `notebooks/05_xgboost.ipynb` y `results/metrics/xgboost/`.
 
@@ -239,11 +255,11 @@ El umbral de 0,50 no es el más adecuado. Con predicciones fuera de muestra del 
 | **Random Forest** (`C18`) | `100` árb., `depth=12`, `leaf=20`, `feat=0,5` | 69,73 | 70,34 | **70,42** | 68,83 | 86,10 | 76,50 | 67,04 | ~139 s / fold |
 | **XGBoost** (Optuna, ensayo 37) | `2.794` árb., `depth=3`, `lr=0,066`, `colsample=0,46` | 72,43 | 72,76 | **72,83** | 70,90 | 84,03 | 76,91 | 68,55 | 10,1 s (ajuste final, GPU) |
 
-*Tabla 2. Comparativa global de modelos bajo el protocolo común (umbral `0,50`).*
+*Tabla 3. Comparativa global de modelos bajo el protocolo común (umbral `0,50`).*
 
 ![Comparación de modelos en hold-out: curvas ROC, precisión-recall y calibración](../results/figures/comparison/comparison_roc_pr_calibration.png)
 
-*Figura 7. Curvas ROC, precisión-recall y calibración de los tres modelos en hold-out (`results/figures/comparison/comparison_roc_pr_calibration.png`).*
+*Figura 6. Curvas ROC, precisión-recall y calibración de los tres modelos en hold-out (`results/figures/comparison/comparison_roc_pr_calibration.png`).*
 
 Bajo el protocolo común, XGBoost obtiene el mayor ROC-AUC en el hold-out (72,83 %), seguido de Random Forest (70,42 %) y la Regresión Logística (69,48 %). Las diferencias son estadísticamente significativas: en un bootstrap pareado de 1.000 remuestreos, XGBoost supera a la Regresión Logística por 3,36 pp (IC 95 %: 3,19 a 3,51) y a Random Forest por 2,41 pp (2,28 a 2,55), y Random Forest supera a la Regresión Logística por 0,94 pp (0,85 a 1,03). La misma ordenación se mantiene en el PR-AUC (81,22 %, 79,50 % y 78,95 %), el KS (33,05 %, 29,25 % y 27,57 %) y el Brier (0,1996, 0,2065 y 0,2211), y las probabilidades de XGBoost siguen la diagonal de calibración, mientras que la Regresión Logística subestima el riesgo por el uso de pesos balanceados.
 
@@ -267,7 +283,7 @@ Con el umbral de 0,50 las métricas de clasificación discriminan poco entre mod
 | Integrante | Rol asignado | Entregables principales en el repositorio e informe |
 |---|---|---|
 | **Maria Fernanda Ibarra Morera** | Análisis y comprensión del problema y EDA | `notebooks/01_eda.ipynb`, `results/figures/eda/` y secciones 1–2. |
-| **Dallian Ausdrey Saldarriaga Serna** | Preprocesamiento | `notebooks/02_preprocessing.ipynb`, `data/processed/*.joblib` y sección 3. |
+| **Dalliana Ausdrey Saldarriaga Serna** | Preprocesamiento | `notebooks/02_preprocessing.ipynb`, `data/processed/*.joblib` y sección 3. |
 | **Yamid Restrepo Caballero** | Modelo 1: Regresión Logística | `notebooks/03_logistic_regression.ipynb`, `results/*/logistic_regression/` y secciones 4.1 y 5.1. |
 | **Marian Jose Villalobos Quiros** | Modelo 2: Random Forest | `notebooks/04_random_forest.ipynb`, `results/*/random_forest/` y secciones 4.2 y 5.2. |
 | **Javier Fernando Aguilar Gramajo** | Modelo 3: XGBoost y comparativa final | `notebooks/05_xgboost.ipynb`, `results/*/xgboost/` y secciones 4.3, 5.3 y 5.4. |
