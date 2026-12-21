@@ -210,7 +210,7 @@ El modelo Random Forest inicial presenta un ROC-AUC de entrenamiento del 71.59%,
 | `max_features` | `sqrt`, `log2`, 0,5 | Proporción de variables candidatas en cada división |
 | `class_weight` | `None`, `balanced` | Ponderación de las clases durante el entrenamiento |
 
-*Tabla 2. Hiperparámetros para RandomizedSearchCV.*
+*Tabla 2. Hiperparámetros para RandomizedSearchCV. Fuente: Elaborada con ChatGPT*
 
 El espacio de búsqueda tiene entonces 2x3x3x3x3x2 = 324 combinaciones posibles.
 Los resultados obtenidos muestran que las desviaciones estándar son pequeñas, lo que significa que hay mayor consistencia en el rendimiento de las configuraciones entre folds o particiones de validación cruzada. Se infiere además que la configuración C10 es la que presenta el mayor ROC-AUC de validación con respecto al baseline (70.41% vs 69.73%). No obstante, al comparar los resultados de entrenamiento y validación, C10 muestra una baja en el rendimiento en validación y un mayor gap de generalización, lo cual podría ser señal de sobreajuste. Dicho resultado también evidencia que la búsqueda de hiperparámetros con RandomizedSearchCV tuvo un impacto reducido en el ROC-AUC. 
@@ -278,8 +278,6 @@ Con el umbral de 0,50 las métricas de clasificación discriminan poco entre mod
 ---
 
 ## 6. Conclusiones, limitaciones y siguientes pasos
-
-> **[Síntesis grupal a revisar al cierre | Extensión sugerida: ~0,8 páginas]**  
 
 Conclusiones:
 - El protocolo común con `Pipeline` diferenciados evitó fugas de datos (diferencias CV vs. *hold-out* `< 0,1` pp). La Regresión Logística alcanzó **`69,48 %` de ROC-AUC** en segundos —a solo `0,94` pp del Random Forest (`70,42 %`)—, demostrando que la señal predominante del problema es aditiva y aportando interpretación directa vía *Odds Ratios* (`OR = 4,79` en historial familiar; `OR = 0,69` en actividad física), mientras los árboles capturan no linealidades adicionales.
