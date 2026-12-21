@@ -317,7 +317,7 @@ def build_cover_latex(meta: dict) -> str:
     members_block = "\n".join(member_rows)
 
     cover_kpis = build_kpi_strip_latex([
-        ("700 000", "Registros Train", "300 000 en test"),
+        ("700.000", "Registros Train", "300.000 en test"),
         ("24", "Variables", "15 num. / 9 cat."),
         ("3", "Modelos ML", "Lineal + Árboles"),
         ("ROC-AUC", "Métrica Principal", "Validación 3-fold"),
