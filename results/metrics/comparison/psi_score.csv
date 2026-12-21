@@ -1,0 +1,3 @@
+Comparación,PSI
+Score XGBoost: train vs. hold-out,7.232683553338704e-05
+Score XGBoost: train vs. test Kaggle,0.02119284627430527
