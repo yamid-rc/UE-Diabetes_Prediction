@@ -129,7 +129,7 @@ Tras verificar la aplicación del preprocesador ajustado exclusivamente sobre `X
 
 Para contrastar distintas familias algorítmicas sobre las mismas particiones estratificadas, se evaluaron tres modelos supervisados: **Regresión Logística** (referencia lineal interpretable), **Random Forest** (*bagging* de árboles) y **XGBoost** (*gradient boosting*).
 
-### 4.1. Modelo 1: Regresión Logística (Yamid Restrepo Caballero)
+### 4.1. Modelo 1: Regresión Logística
 
 La Regresión Logística se adoptó como modelo base probabilístico e interpretable por dos razones: primero, optimiza directamente la pérdida logarítmica (*log-loss*) mediante la función sigmoide sobre una combinación lineal en escala *log-odds*, entregando probabilidades bien calibradas para competir en **ROC-AUC**; segundo, permite cuantificar el signo y la magnitud de cada variable para medir cuánto aportan después las relaciones no lineales de los árboles. Su desarrollo (`notebooks/03_logistic_regression.ipynb`) integra la plantilla `preprocessors_cv['logistica']` en un `Pipeline` ajustado dentro de cada partición: aplica `StandardScaler` a las 15 variables cuantitativas (indispensable para que la penalización L2 no castigue de forma desigual rangos dispares y para acelerar el optimizador `L-BFGS`) y `OneHotEncoder(drop='first')` para evitar colinealidad exacta con el intercepto, conformando 31 predictores.
 
@@ -137,13 +137,13 @@ Partiendo de un *baseline* (`C = 1,0`, `class_weight = None`) evaluado con valid
 
 ---
 
-### 4.2. Modelo 2: Random Forest (Marian Jose Villalobos Quiros)
+### 4.2. Modelo 2: Random Forest
 Random Forest es un algoritmo de aprendizaje supervisado que combina el resultado de múltiples árboles de decisión para llegar a un resultado único. Es parte de la familia de los modelos de clasificación y regresión (CART). De acuerdo con Rigatti (2017), los modelos CART son directos, no paramétricos (no asume que los datos provienen de una distribución definida) y se pueden utilizar ya sea en clasificación (como por ejemplo determinar si alguien tiene cáncer según la edad u otras variables) o en regresión (determinar la probabilidad de que alguien tenga cáncer). Este modelo captura la complejidad de múltiples variables como lo son los datos clínicos, demográficos y de estilo de vida; y puede identificar cuáles variables contribuyen más al resultado de la variable objetivo. Random Forest sobresale por su capacidad para capturar relaciones no lineales e interacciones entre múltiples factores asociados y se caracteriza por ser más robusto frente al sobreajuste en comparación con un árbol de decisión individual.
 En el presente caso de estudio, la estrategia utilizada constó de una optimización de hiperparámetros en 2 fases partiendo de un modelo base de 100 árboles de decisión. Dicha estrategia no consistió solamente en maximizar el ROC-ACUC, sino también en controlar el sobreajuste y costo computacional.
 
 ---
 
-### 4.3. Modelo 3: XGBoost (Javier Fernando Aguilar Gramajo)
+### 4.3. Modelo 3: XGBoost
 
 :::kpi
 72,76 % | ROC-AUC en validación cruzada | Optuna, ensayo 37
@@ -162,7 +162,7 @@ La configuración final combina árboles poco profundos con regularización marc
 
 ## 5. Resultados y evaluación
 
-### 5.1. Evaluación e interpretación — Regresión Logística (Yamid Restrepo Caballero)
+### 5.1. Evaluación e interpretación — Regresión Logística
 
 :::kpi
 69,48 % | ROC-AUC Hold-out | Consistente con CV (69,44 %)
@@ -196,7 +196,7 @@ Finalmente, el análisis de errores (`results/metrics/logistic_regression/lr_err
 
 ---
 
-### 5.2. Evaluación detallada — Random Forest (Marian Jose Villalobos Quiros)
+### 5.2. Evaluación detallada — Random Forest
 
 El dataset se divide en un 56% entrenamiento, un 30% para test y un 14% para hold-out (evaluación final independiente). El modelo de Random Forest se construye con una línea base o baseline de 100 árboles que corresponde al valor predeterminado de scikit-learn. Se limita la profundidad de los árboles a un máximo de 10 y se realiza validación cruzada de 3 folds sobre los datos de entrenamiento; esto con el fin de reducir la complejidad y controlar el consumo de recursos computacionales.
 El modelo Random Forest inicial presenta un ROC-AUC de entrenamiento del 71.59%, con una diferencia reducida con la media de validación (1.86%). Un recall del 90.31% en validación resalta la capacidad para identificar casos positivos de diabetes; no obstante, el ROC-AUC de validación del 69.73% evidencia que hay margen de mejora en la capacidad para discriminar entre resultados de diagnóstico (resultado de diabetes falso vs verdadero), lo que justifica la optimización de hiperparámetros. Para dicha optimización, se aplica RandomizedSearchCV para 10 configuraciones diferentes reduciendo el número máximo de árboles y limitando la profundidad, esto considerando el número de instancias de entrenamiento y los recursos computacionales disponibles. De acuerdo con Bergstra y Bengio (2012), cuando se compara RandomizedSearchCV frente a un método exhaustivo como GridSearchCV, la búsqueda aleatoria resulta ser más eficiente en la optimización de los hiperparámetros. En la siguiente tabla se muestran los hiperparámetros y los valores candidatos utilizados:
@@ -227,8 +227,7 @@ A partir del análisis de feature importance, se deduce que el historial familia
 
 ---
 
-### 5.3. Evaluación detallada — XGBoost (Javier Fernando Aguilar Gramajo)
-
+### 5.3. Evaluación detallada — XGBoost
 :::kpi
 72,83 % | ROC-AUC en hold-out | +0,07 pp sobre la validación cruzada
 1,07 pp | Brecha entrenamiento-hold-out | Sin señales de sobreajuste
