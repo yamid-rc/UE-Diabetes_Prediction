@@ -12,6 +12,8 @@
 - **Profesor:** Jorge López Fresco
 - **Fecha de entrega:** 22 de diciembre de 2026
 - **Repositorio público del proyecto:** https://github.com/yamid-rc/UE-Diabetes_Prediction
+- - **Ubicación del drive:** [Acceder al archivo][https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx?usp=sharing]
+- **Ubicación del conjunto de datos descargado (CSV):** [Acceder al archivo][(https://drive.google.com/drive/folders/1sDP9r43YBZu-8j2RcDC51gKQh-qLwLQC?usp=sharing)]
 
 **Integrantes del equipo:**
 - Maria Fernanda Ibarra Morera
@@ -328,3 +330,6 @@ OpenAI. (2026). *ChatGPT* (GPT-6.2) [Modelo de lenguaje de gran tamaño]. https:
 Rigatti, S. J. (2017). Random forest. *Journal of Insurance Medicine, 47*(1), 31–39. https://doi.org/10.17849/insm-47-01-31-39.1
 
 Scikit-learn developers. (s. f.). RandomForestClassifier. Scikit-learn. Recuperado el 21 de diciembre de 2026, de https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html
+
+## 9. Declaración de uso de inteligencia artificial
+Durante la elaboración de este trabajo se utilizó ChatGPT, de OpenAI, como herramienta de apoyo para comprender conceptos de aprendizaje automático, elaborar y revisar código de preprocesamiento y mejorar la claridad de la redacción. Las decisiones metodológicas, la verificación del código y de los resultados, así como su interpretación y las conclusiones presentadas, son responsabilidad del equipo autor.
