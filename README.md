@@ -73,27 +73,34 @@ UE-Diabetes_Prediction/
 ├── data/
 │   ├── raw/            # Datasets comprimidos (train.zip, test.zip); CSV crudos ignorados
 │   └── processed/      # Plantillas y preprocesadores serializados (.joblib)
+├── models/
+│   └── xgb_final_model.joblib        # Modelo XGBoost final serializado
 ├── notebooks/
 │   ├── 01_eda.ipynb                  # Análisis exploratorio y primeras hipótesis
 │   ├── 02_preprocessing.ipynb        # Limpieza, transformaciones y pipelines sin fuga
 │   ├── 03_logistic_regression.ipynb  # Modelo 1: Regresión Logística, optimización y evaluación
 │   ├── 04_random_forest.ipynb        # Modelo 2: Random Forest, optimización y evaluación
-│   └── 05_xgboost.ipynb              # Modelo 3: XGBoost y comparativa final (en integración)
+│   ├── 05_xgboost.ipynb              # Modelo 3: XGBoost, optimización (Random + Optuna) y SHAP
+│   └── 06_model_comparison.ipynb     # Comparativa global, bootstrap, calibración y ganancias
 ├── results/
 │   ├── figures/        # Figuras exportadas (.png, 300 dpi) organizadas por etapa/algoritmo
 │   │   ├── eda/
 │   │   ├── logistic_regression/
 │   │   ├── random_forest/
-│   │   └── xgboost/
-│   ├── metrics/        # Tablas de resultados y métricas (.csv) por algoritmo
-│   │   ├── logistic_regression/
-│   │   ├── random_forest/
-│   │   └── xgboost/
-│   └── submission.csv  # Predicciones para Kaggle
+│   │   ├── xgboost/
+│   │   └── comparison/
+│   └── metrics/        # Tablas de resultados y métricas (.csv / .json) por algoritmo
+│       ├── logistic_regression/
+│       ├── random_forest/
+│       ├── xgboost/
+│       └── comparison/
 ├── informe/
+│   ├── assets/logo_ue.png                    # Logo institucional Universidad Europea
 │   ├── informe_tecnico.md                    # Documento maestro colaborativo del informe
-│   ├── generar_pdf.py                        # Exportador a formato académico HTML/PDF
-│   └── seccion_regresion_logistica_yamid.pdf # Avance compilado en PDF (Modelo 1)
+│   ├── informe_tecnico.pdf                   # Informe técnico final consolidado (PDF)
+│   ├── generar_pdf.py                        # Exportador a formato académico LaTeX/PDF y HTML
+│   ├── README.md                             # Guía de edición y compilación del informe
+│   └── seccion_regresion_logistica_yamid.pdf # Avance previo en PDF (Modelo 1)
 ├── README.md
 ├── requirements.txt
 └── .gitignore          # Excluye CSV descomprimidos, entornos y outputs regenerables
@@ -115,8 +122,8 @@ Checklist alineado con el alcance técnico mínimo de la actividad (apartados a�
 | c | Preprocesamiento: nulos, duplicados, escalado, codificación | `02_preprocessing.ipynb` | `data/processed/*.joblib` | ✅ |
 | d | Modelo 1: Regresión Logística (selección, `GridSearchCV` y evaluación) | `03_logistic_regression.ipynb` | `metrics/logistic_regression/`, `figures/logistic_regression/` | ✅ |
 | e | Modelo 2: Random Forest (selección, `RandomizedSearchCV` y evaluación) | `04_random_forest.ipynb` | `metrics/random_forest/`, `figures/random_forest/` | ✅ |
-| f | Modelo 3: XGBoost y comparativa global | `05_xgboost.ipynb` | `metrics/xgboost/`, `figures/xgboost/` | ⬜ |
-| g | Informe técnico final consolidado (8–12 páginas) | `informe/informe_tecnico.md` | `informe/*.pdf` | 🔄 |
+| f | Modelo 3: XGBoost y comparativa global | `05_xgboost.ipynb`, `06_model_comparison.ipynb` | `metrics/xgboost/`, `metrics/comparison/`, `figures/xgboost/`, `figures/comparison/` | ✅ |
+| g | Informe técnico final consolidado (8–12 páginas) | `informe/informe_tecnico.md` | `informe/informe_tecnico.pdf` | ✅ |
 
 ### Supuestos y riesgos iniciales
 
@@ -173,11 +180,11 @@ Dependencias previstas: `numpy`, `pandas`, `scikit-learn`, `matplotlib`, `seabor
 `kaggle` (descarga de datos) y, opcionalmente, `lightgbm` / `xgboost`.
 
 ### 6.1. Ejecución del preprocesamiento en Google Colab
-## Uso del preprocesamiento en Google Colab
 
-### Acceso a los archivos
+#### Acceso a los archivos
 
-[Carpeta compartida del proyecto en Google Drive]([https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx](https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx?usp=sharing))
+- [Carpeta compartida del proyecto en Google Drive](https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx?usp=sharing)
+- [Conjunto de datos descargado (CSV) en Google Drive](https://drive.google.com/drive/folders/1sDP9r43YBZu-8j2RcDC51gKQh-qLwLQC?usp=sharing)
 
 Los datos originales proceden del Diabetes Prediction Challenge de Kaggle.
 
@@ -228,16 +235,19 @@ Las matrices X_train_proc, X_val_proc y X_test_proc corresponden a la configurac
 
 ### 7.1. Comparativa de modelos
 
-| Modelo | ROC-AUC CV (media ± std) | ROC-AUC hold-out | Tiempo de entrenamiento | Notas |
+| Modelo | ROC-AUC CV (media) | ROC-AUC hold-out | Tiempo ajuste final | Notas |
 |---|---|---|---|---|
-| Regresión Logística (Baseline `C=1.0, None`) | `0.6943 ± 0.0004` | `0.6947` | `~6.2 s` (3 folds) | Sin sobreajuste (`gap 0.01 pp`) |
-| Regresión Logística (`C2`: `C=0.01, balanced`) | `0.6944 ± 0.0004` | `0.6948` | `32.5 s` (24 fits) | Modelo lineal interpretable (`PR-AUC 0.7895`) |
-| Random Forest (`C18`: `100` árb., `depth=12`) | `0.7034 ± 0.0004` | `0.7042` | `~139 s / fold` | Captura no linealidades (`gap 3.33 pp`) |
-| XGBoost | — | — | — | Pendiente de integración |
+| Regresión Logística (Baseline `C=1.0, None`) | `0.6943` | `0.6947` | `~2.3 s / fold` | Sin sobreajuste (`gap 0.01 pp`) |
+| Regresión Logística (`C2`: `C=0.01, balanced`) | `0.6944` | `0.6948` | `2.5 s` | Lineal interpretable (`PR-AUC 0.7895`, `Brier 0.2211`) |
+| Random Forest (`C18`: `100` árb., `depth=12`) | `0.7034` | `0.7042` | `43.5 s` | Captura no linealidades (`PR-AUC 0.7950`, `Brier 0.2065`) |
+| XGBoost (Optuna, ensayo 37: `2.794` árb., `depth=3`) | `0.7276` | **`0.7283`** | `10.1 s` (GPU) | Mejor modelo (`PR-AUC 0.8122`, `Brier 0.1996`, `gap 1.07 pp`) |
+
+*Nota:* los tiempos de ajuste final de los tres modelos seleccionados provienen de `results/metrics/comparison/model_comparison_holdout.csv`; XGBoost se entrenó en GPU y los otros dos en CPU.
 
 ### 7.2. Hallazgos principales
 
-- **Variables más predictivas:** `family_history_diabetes` (`OR = 4.79` en logística; `30.21 %` importancia en RF), `physical_activity_minutes_per_week` (`OR = 0.69`, principal factor protector; `24.88 %` en RF) y `age` (`OR = 1.37`; `16.60 %` en RF), seguidas de triglicéridos, IMC y perfil lipídico.
+- **Mejor modelo:** **XGBoost** alcanza el mayor ROC-AUC en *hold-out* (`0.7283`), superando de forma estadísticamente significativa (*bootstrap* pareado, 1.000 remuestreos) a Random Forest en `+2.41 pp` (IC 95 %: `2.28–2.55`) y a Regresión Logística en `+3.36 pp` (IC 95 %: `3.19–3.51`). También obtiene el mejor PR-AUC (`0.8122`), KS (`33.05 %`) y Brier score (`0.1996`).
+- **Variables más predictivas:** `family_history_diabetes` (`OR = 4.79` en logística; `20.9 %` SHAP en XGBoost), `physical_activity_minutes_per_week` (`OR = 0.69`, principal factor protector; `23.7 %` SHAP en XGBoost) y `age` (`OR = 1.37`; `14.3 %` SHAP), seguidas de triglicéridos (`7.2 %`), IMC (`4.3 %`) y perfil lipídico.
 - **Decisiones de preprocesamiento con mayor impacto:** separación de plantillas con `StandardScaler` para regresión logística y sin escalado para árboles dentro de `Pipeline` (cero *data leakage*), `OneHotEncoder(drop='first')` y regularización L2 frente a pares colineales (`cholesterol_total`–`ldl_cholesterol` y `bmi`–`waist_to_hip_ratio`).
 - **Errores más frecuentes del modelo:** falsos negativos concentrados en pacientes jóvenes, físicamente activos y sin antecedentes familiares cuyas mediciones clínicas se solapan con el grupo sin diabetes; falsos positivos en adultos mayores con factores metabólicos elevados aún sin diagnóstico registrado.
 
@@ -254,10 +264,10 @@ Las matrices X_train_proc, X_val_proc y X_test_proc corresponden a la configurac
 | Miembro | Rol principal | Tareas asignadas |
 |---|---|---|
 | Maria Fernanda Ibarra Morera | Análisis y comprensión del problema y EDA | `notebooks/01_eda.ipynb`, figuras exploratorias y secciones 1–2 del informe |
-| Dallian Ausdrey Saldarriaga Serna | Preprocesamiento | `notebooks/02_preprocessing.ipynb`, `data/processed/*.joblib` y sección 3 |
+| Dalliana Ausdrey Saldarriaga Serna | Preprocesamiento | `notebooks/02_preprocessing.ipynb`, `data/processed/*.joblib` y sección 3 |
 | Yamid Restrepo Caballero | Modelo 1: Regresión Logística | `notebooks/03_logistic_regression.ipynb`, `results/*/logistic_regression/` y secciones 4.1 y 5.1 |
 | Marian Jose Villalobos Quiros | Modelo 2: Random Forest | `notebooks/04_random_forest.ipynb`, `results/*/random_forest/` y secciones 4.2 y 5.2 |
-| Javier Fernando Aguilar Gramajo | Modelo 3: XGBoost y comparativa final | `notebooks/05_xgboost.ipynb`, `results/*/xgboost/` y secciones 4.3, 5.3 y 5.4 |
+| Javier Fernando Aguilar Gramajo | Modelo 3: XGBoost y comparativa final | `notebooks/05_xgboost.ipynb`, `notebooks/06_model_comparison.ipynb`, `results/*/xgboost/`, `results/*/comparison/` y secciones 4.3, 5.3 y 5.4 |
 
 > El reparto definitivo debe reflejarse también en el informe PDF (apartado 7).
 
@@ -267,9 +277,9 @@ Las matrices X_train_proc, X_val_proc y X_test_proc corresponden a la configurac
 
 | Entregable | Formato | Estado |
 |---|---|---|
-| Repositorio de código público | GitHub (enlace en el informe) | ⬜ |
-| Informe técnico (8–12 páginas, sin código, con referencias a este repo) | PDF | ⬜ |
-| Código ejecutable y ordenado, con semillas fijas | Repositorio / ZIP | ⬜ |
+| Repositorio de código público | GitHub (enlace en el informe) | ✅ |
+| Informe técnico (8–12 páginas, sin código, con referencias a este repo) | PDF | ✅ |
+| Código ejecutable y ordenado, con semillas fijas | Repositorio / ZIP | ✅ |
 | Subida a Canvas antes de la fecha límite | — | ⬜ |
 
 **Contenido mínimo del informe:** introducción y contexto · descripción del dataset · metodología ·

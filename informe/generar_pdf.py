@@ -99,7 +99,7 @@ def escape_code_latex(code: str) -> str:
 
 
 INLINE_TOKEN_RE = re.compile(
-    r"(\$\$.+?\$\$|\$[^$\n]+?\$|`[^`\n]+?`|\*\*\*[^*\n]+?\*\*\*|\*\*[^*\n]+?\*\*|\*[^*\n]+?\*|https?://[^\s)\]>]+)"
+    r"(\$\$.+?\$\$|\$[^$\n]+?\$|`[^`\n]+?`|\*\*\*[^*\n]+?\*\*\*|\*\*[^*\n]+?\*\*|\*[^*\n]+?\*|\[[^\]\n]+\]\(https?://[^\s)]+\)|https?://[^\s)\]>]+)"
 )
 
 
@@ -124,6 +124,13 @@ def inline_md_to_latex(text: str) -> str:
             result.append(r"\textbf{" + inline_md_to_latex(tok[2:-2]) + "}")
         elif tok.startswith("*") and tok.endswith("*"):
             result.append(r"\textit{" + inline_md_to_latex(tok[1:-1]) + "}")
+        elif tok.startswith("[") and "](" in tok and tok.endswith(")"):
+            m_link = re.match(r"^\[([^\]]+)\]\((https?://[^\s)]+)\)$", tok)
+            if m_link:
+                label, url = m_link.group(1), m_link.group(2)
+                result.append(r"\href{" + url + "}{" + escape_latex_plain(label) + "}")
+            else:
+                result.append(escape_latex_plain(tok))
         elif tok.startswith("http://") or tok.startswith("https://"):
             result.append(r"\url{" + tok + "}")
         pos = match.end()
@@ -295,7 +302,7 @@ def build_cover_latex(meta: dict) -> str:
     for k, v in meta["fields"]:
         fields_rows.append(
             f"    \\textbf{{\\textcolor{{uenavy}}{{{escape_latex_plain(k)}}}}} & "
-            f"{inline_md_to_latex(v)} \\\\[0.18cm]"
+            f"{inline_md_to_latex(v)} \\\\[0.08cm]"
         )
     fields_block = "\n".join(fields_rows)
 
@@ -328,35 +335,35 @@ def build_cover_latex(meta: dict) -> str:
     \thispagestyle{{empty}}
     {logo_header_tex}
 
-    \vspace*{{3.4cm}}
+    \vspace*{{2.8cm}}
 
     % Etiqueta superior de tipo de documento
     \noindent\colorbox{{ueredsoft}}{{\parbox{{8.0cm}}{{\centering\vspace{{3pt}}\footnotesize\bfseries\textcolor{{uered}}{{INFORME TÉCNICO DE PROYECTO GRUPAL}}\vspace{{3pt}}}}}}
 
-    \vspace{{0.45cm}}
+    \vspace{{0.35cm}}
 
     % Título con barra lateral roja (sin guiones forzados)
     \begin{{tcolorbox}}[enhanced,colback=white,colframe=white,boxrule=0pt,
         borderline west={{4.2pt}}{{0pt}}{{uered}},left=14pt,right=4pt,top=4pt,bottom=4pt]
         \raggedright
-        {{\fontsize{{24}}{{30}}\selectfont\bfseries\textcolor{{uenavy}}{{{title}}}}}\\[0.35cm]
+        {{\fontsize{{24}}{{30}}\selectfont\bfseries\textcolor{{uenavy}}{{{title}}}}}\\[0.30cm]
         {{\large\textit{{\textcolor{{uemuted}}{{{subtitle}}}}}}}
     \end{{tcolorbox}}
 
-    \vspace{{0.55cm}}
+    \vspace{{0.35cm}}
 
     % Resumen visual del proyecto (mini-cuadros estadísticos)
     {cover_kpis}
 
-    \vspace{{0.55cm}}
+    \vspace{{0.35cm}}
 
     % Tarjeta redondeada de datos académicos
     \begin{{tcolorbox}}[enhanced,colback=uebg,colframe=ueborder,boxrule=0.7pt,arc=6pt,
-        borderline west={{3.2pt}}{{0pt}}{{uenavy}},left=12pt,right=12pt,top=10pt,bottom=8pt,
+        borderline west={{3.2pt}}{{0pt}}{{uenavy}},left=12pt,right=12pt,top=8pt,bottom=6pt,
         title={{\small\bfseries\textcolor{{uenavy}}{{DATOS DE LA ENTREGA}}}},
         colbacktitle=uebg,coltitle=uenavy,boxed title style={{boxrule=0pt,colframe=uebg}},
         attach boxed title to top left={{yshift=-2mm,xshift=4mm}}]
-        \renewcommand{{\arraystretch}}{{1.25}}
+        \renewcommand{{\arraystretch}}{{1.14}}
         \begin{{tabular}}{{@{{}}p{{0.31\linewidth}}p{{0.66\linewidth}}@{{}}}}
 {fields_block}
         \end{{tabular}}
@@ -370,14 +377,14 @@ def build_cover_latex(meta: dict) -> str:
         title={{\small\bfseries\textcolor{{white}}{{INTEGRANTES DEL EQUIPO}}}},
         colbacktitle=uenavy,coltitle=white,halign title=center,
         toptitle=5pt,bottomtitle=5pt]
-        \renewcommand{{\arraystretch}}{{1.42}}
+        \renewcommand{{\arraystretch}}{{1.32}}
         \setlength{{\tabcolsep}}{{10pt}}
         \begin{{tabular}}{{p{{0.46\linewidth}}p{{0.45\linewidth}}}}
 {members_block}
         \end{{tabular}}
     \end{{tcolorbox}}
 
-    \vspace{{0.5cm}}
+    \vspace{{0.35cm}}
     \begin{{center}}
         {{\footnotesize\textcolor{{uemuted}}{{Universidad Europea — Máster Universitario en Inteligencia Artificial}}}}
     \end{{center}}
@@ -461,7 +468,7 @@ def render_table_latex(header: list[str], align_line: str, body_rows: list[list[
         "\\vspace{-0.25em}\n"
         "\\begin{tcolorbox}[enhanced,colback=white,colframe=ueborder,boxrule=0.6pt,arc=5pt,"
         "left=0pt,right=0pt,top=0pt,bottom=0pt,clip upper]\n"
-        "\\renewcommand{\\arraystretch}{1.26}\n"
+        "\\renewcommand{\\arraystretch}{1.16}\n"
         "\\setlength{\\tabcolsep}{6pt}\n"
         + ("\\small\n" if wrap_mode else "\\resizebox{\\linewidth}{!}{%\n")
         + f"\\begin{{tabular}}{{{col_spec}}}\n"
@@ -595,7 +602,7 @@ def convert_body_md_to_latex(body_md: str) -> str:
                 items.append(lines[i].strip()[2:].strip())
                 i += 1
             out.append(
-                "\\begin{itemize}[leftmargin=1.4em,itemsep=3pt,topsep=3pt,"
+                "\\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt,parsep=0pt,"
                 "label={\\textcolor{uered}{\\small\\textbullet}}]\n"
                 + "\n".join(r"  \item " + inline_md_to_latex(it) for it in items)
                 + "\n\\end{itemize}\n"
@@ -609,7 +616,7 @@ def convert_body_md_to_latex(body_md: str) -> str:
                 items.append(re.sub(r"^\d+\.\s+", "", lines[i].strip()))
                 i += 1
             out.append(
-                "\\begin{enumerate}[leftmargin=1.6em,itemsep=3pt,topsep=3pt,"
+                "\\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=2pt,parsep=0pt,"
                 "label={\\textbf{\\textcolor{uered}{\\arabic*.}}}]\n"
                 + "\n".join(r"  \item " + inline_md_to_latex(it) for it in items)
                 + "\n\\end{enumerate}\n"
@@ -669,7 +676,7 @@ def build_full_latex(md_text: str) -> str:
 \usepackage[utf8]{{inputenc}}
 \usepackage[T1]{{fontenc}}
 \usepackage{{lmodern}}
-\usepackage[top=2.15cm,bottom=2.0cm,left=1.85cm,right=1.85cm,headheight=18pt]{{geometry}}
+\usepackage[top=1.75cm,bottom=1.65cm,left=1.80cm,right=1.80cm,headheight=18pt]{{geometry}}
 \usepackage{{graphicx}}
 \usepackage{{booktabs}}
 \usepackage{{array}}
@@ -709,7 +716,7 @@ def build_full_latex(md_text: str) -> str:
 \titleformat{{\section}}
     {{\large\bfseries\color{{uenavy}}}}
     {{}}{{0em}}{{}}[{{\vspace{{3pt}}\color{{uered}}\titlerule[1.3pt]}}]
-\titlespacing*{{\section}}{{0pt}}{{10pt}}{{5pt}}
+\titlespacing*{{\section}}{{0pt}}{{8pt}}{{4pt}}
 
 \titleformat{{\subsection}}
     {{\normalsize\bfseries\color{{ueslate}}}}
@@ -733,7 +740,7 @@ def build_full_latex(md_text: str) -> str:
 \renewcommand{{\headrule}}{{\hbox to\headwidth{{\color{{uered}}\leaders\hrule height \headrulewidth\hfill}}}}
 \renewcommand{{\footrule}}{{\hbox to\headwidth{{\color{{ueborder}}\leaders\hrule height \footrulewidth\hfill}}}}
 
-\setlength{{\parskip}}{{0.34em}}
+\setlength{{\parskip}}{{0.26em}}
 \setlength{{\parindent}}{{0pt}}
 \emergencystretch=1.6em
 
