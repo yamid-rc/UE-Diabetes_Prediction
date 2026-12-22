@@ -97,10 +97,7 @@ UE-Diabetes_Prediction/
 ├── informe/
 │   ├── assets/logo_ue.png                    # Logo institucional Universidad Europea
 │   ├── informe_tecnico.md                    # Documento maestro colaborativo del informe
-│   ├── informe_tecnico.pdf                   # Informe técnico final consolidado (PDF)
-│   ├── generar_pdf.py                        # Exportador a formato académico LaTeX/PDF y HTML
-│   ├── README.md                             # Guía de edición y compilación del informe
-│   └── seccion_regresion_logistica_yamid.pdf # Avance previo en PDF (Modelo 1)
+│   └── informe_tecnico.pdf                   # Informe técnico final consolidado (PDF)
 ├── README.md
 ├── requirements.txt
 └── .gitignore          # Excluye CSV descomprimidos, entornos y outputs regenerables
@@ -280,7 +277,7 @@ Las matrices X_train_proc, X_val_proc y X_test_proc corresponden a la configurac
 | Repositorio de código público | GitHub (enlace en el informe) | ✅ |
 | Informe técnico (8–12 páginas, sin código, con referencias a este repo) | PDF | ✅ |
 | Código ejecutable y ordenado, con semillas fijas | Repositorio / ZIP | ✅ |
-| Subida a Canvas antes de la fecha límite | — | ⬜ |
+| Subida a Canvas antes de la fecha límite | — | ✅ |
 
 **Contenido mínimo del informe:** introducción y contexto · descripción del dataset · metodología ·
 modelos y justificación · resultados y evaluación · conclusiones · reparto de tareas.
