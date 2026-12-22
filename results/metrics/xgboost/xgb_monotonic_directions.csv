@@ -1,0 +1,4 @@
+,Dirección esperada,Spearman SHAP sin restr.,Spearman SHAP con restr.
+heart_rate,1,-0.7330022318972106,0.902708248245853
+waist_to_hip_ratio,1,-0.04272462000908,0.7354931200119311
+diastolic_bp,1,-0.6971026784715115,0.8481687383339935

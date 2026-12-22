@@ -1,0 +1,11 @@
+Métrica,Fórmula,Valor,Valor (%)
+Accuracy,(VP + VN) / Total,0.6855071428571429,68.55
+Precisión (VPP),VP / (VP + FP),0.709019880869498,70.9
+Sensibilidad (Recall),VP / (VP + FN),0.8402837464617642,84.03
+Especificidad,VN / (VN + FP),0.42941656079940843,42.94
+Valor predictivo negativo (VPN),VN / (VN + FN),0.6190411108681391,61.9
+F1-score,2 · Prec · Sens / (Prec + Sens),0.7690911856175627,76.91
+Accuracy balanceada,(Sens + Espec) / 2,0.6348501536305863,63.49
+Tasa de falsos positivos,FP / (FP + VN),0.5705834392005916,57.06
+Tasa de falsos negativos,FN / (FN + VP),0.15971625353823588,15.97
+MCC,Correlación entre real y predicho,0.2974527698174043,29.75

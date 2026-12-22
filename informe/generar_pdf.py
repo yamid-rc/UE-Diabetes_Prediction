@@ -317,7 +317,7 @@ def build_cover_latex(meta: dict) -> str:
     members_block = "\n".join(member_rows)
 
     cover_kpis = build_kpi_strip_latex([
-        ("700 000", "Registros Train", "300 000 en test"),
+        ("700.000", "Registros Train", "300.000 en test"),
         ("24", "Variables", "15 num. / 9 cat."),
         ("3", "Modelos ML", "Lineal + Árboles"),
         ("ROC-AUC", "Métrica Principal", "Validación 3-fold"),
@@ -435,6 +435,14 @@ def render_table_latex(header: list[str], align_line: str, body_rows: list[list[
     n_cols = len(header)
     aligns = parse_table_alignment(align_line, n_cols)
     col_spec = "".join(aligns)
+    lens = [
+        max([len(re.sub(r"[`*$]", "", r[i])) for r in [header] + body_rows if i < len(r)] + [1])
+        for i in range(n_cols)
+    ]
+    wrap_mode = sum(min(x, 45) for x in lens) > 85
+    if wrap_mode:
+        w = [min(max(x, 9), 45) ** 0.85 for x in lens]
+        col_spec = "".join(f"p{{{(0.97 - n_cols * 0.026) * x / sum(w):.3f}\\linewidth}}" for x in w)
 
     header_tex = " & ".join(
         r"\textcolor{white}{\textbf{" + inline_md_to_latex(c) + "}}" for c in header
@@ -455,13 +463,14 @@ def render_table_latex(header: list[str], align_line: str, body_rows: list[list[
         "left=0pt,right=0pt,top=0pt,bottom=0pt,clip upper]\n"
         "\\renewcommand{\\arraystretch}{1.26}\n"
         "\\setlength{\\tabcolsep}{6pt}\n"
-        "\\resizebox{\\linewidth}{!}{%\n"
-        f"\\begin{{tabular}}{{{col_spec}}}\n"
+        + ("\\small\n" if wrap_mode else "\\resizebox{\\linewidth}{!}{%\n")
+        + f"\\begin{{tabular}}{{{col_spec}}}\n"
         "\\rowcolor{uenavy}\n"
         f"{header_tex}\n"
         + "\n".join(rows_tex) + "\n"
         "\\end{tabular}%\n"
-        "}\n"
+        + ("" if wrap_mode else "}\n")
+        + 
         "\\end{tcolorbox}\n"
         "\\end{center}\n"
         "\\vspace{-0.45em}\n"
