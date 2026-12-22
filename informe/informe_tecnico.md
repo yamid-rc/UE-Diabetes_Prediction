@@ -12,7 +12,7 @@
 - **Profesor:** Jorge López Fresco
 - **Fecha de entrega:** 22 de diciembre de 2026
 - **Repositorio público del proyecto:** https://github.com/yamid-rc/UE-Diabetes_Prediction
-- - **Ubicación del drive:** [Acceder al archivo][https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx?usp=sharing]
+- **Ubicación del drive:** [Acceder al archivo][https://drive.google.com/drive/folders/15hfM_KzuzryzU2bG_y1fqtebxiBlJmjx?usp=sharing]
 - **Ubicación del conjunto de datos descargado (CSV):** [Acceder al archivo][(https://drive.google.com/drive/folders/1sDP9r43YBZu-8j2RcDC51gKQh-qLwLQC?usp=sharing)]
 
 **Integrantes del equipo:**
